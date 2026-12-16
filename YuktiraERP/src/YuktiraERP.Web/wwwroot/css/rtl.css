@@ -1,0 +1,27 @@
+/* Phase 11: Arabic / RTL layout overrides */
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir="rtl"] .me-1 { margin-right: 0 !important; margin-left: 0.25rem !important; }
+html[dir="rtl"] .me-2 { margin-right: 0 !important; margin-left: 0.5rem !important; }
+html[dir="rtl"] .ms-auto { margin-left: 0 !important; margin-right: auto !important; }
+html[dir="rtl"] .text-start { text-align: right !important; }
+html[dir="rtl"] .text-end { text-align: left !important; }
+
+html[dir="rtl"] .app-sidebar {
+    border-right: none;
+    border-left: 1px solid var(--yk-border, #e2e8f0);
+}
+
+html[dir="rtl"] .yk-toolbar,
+html[dir="rtl"] .ent-form-tabs,
+html[dir="rtl"] .ent-form-actions {
+    flex-direction: row-reverse;
+}
+
+html[dir="rtl"] table th,
+html[dir="rtl"] table td {
+    text-align: right;
+}

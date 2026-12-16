@@ -27,10 +27,11 @@ public class TenantMiddleware
 
     private async Task<Guid?> ResolveTenantAsync(HttpContext context)
     {
-        // Check cache first
-        if (_cache != null)
+        var hostKey = context.Request.Host.Host;
+        // Check cache first (keyed by host rather than full path to avoid cache key explosion)
+        if (_cache != null && !string.IsNullOrEmpty(hostKey))
         {
-            var cacheKey = $"tenant:resolve:{context.Request.Host.Host}:{context.Request.Path}";
+            var cacheKey = $"tenant:resolve:{hostKey}";
             var cachedStr = await _cache.GetStringAsync(cacheKey);
             if (cachedStr != null && Guid.TryParse(cachedStr, out var cachedTenantId))
             {
@@ -41,10 +42,10 @@ public class TenantMiddleware
         var tenantService = context.RequestServices.GetService<ITenantResolver>();
         var tenantId = tenantService?.ResolveTenant(context);
 
-        // Cache the result
-        if (_cache != null && tenantId.HasValue)
+        // Cache host-based resolution only
+        if (_cache != null && tenantId.HasValue && !string.IsNullOrEmpty(hostKey))
         {
-            var cacheKey = $"tenant:resolve:{context.Request.Host.Host}:{context.Request.Path}";
+            var cacheKey = $"tenant:resolve:{hostKey}";
             await _cache.SetStringAsync(cacheKey, tenantId.Value.ToString(), TimeSpan.FromMinutes(5));
         }
 

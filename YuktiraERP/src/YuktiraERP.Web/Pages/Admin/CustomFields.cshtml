@@ -1,0 +1,58 @@
+@page
+@model YuktiraERP.Web.Pages.Admin.CustomFieldsModel
+@{ ViewData["Title"] = "Custom Fields Workbench"; }
+
+<partial name="_StandardToolbar" model="Model.PageType" />
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-0">Tenant Custom Fields</h1>
+            <small class="text-muted">Define low-code tenant fields with type, required, and regex validation rules.</small>
+        </div>
+        <a asp-page="/Admin/TransportWorkbench" class="btn btn-sm btn-outline-primary">Transport Workbench</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="status">@Model.Message</div>
+    }
+
+    <form method="post" asp-page-handler="Define" class="card mb-4">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label" for="TargetEntity">Entity</label><input id="TargetEntity" asp-for="TargetEntity" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2"><label class="form-label" for="FieldName">Field Name</label><input id="FieldName" asp-for="FieldName" class="form-control form-control-sm" placeholder="e.g. ProjectCode" required /></div>
+            <div class="col-md-2"><label class="form-label" for="FieldLabel">Label</label><input id="FieldLabel" asp-for="FieldLabel" class="form-control form-control-sm" placeholder="Project Code" required /></div>
+            <div class="col-md-2">
+                <label class="form-label" for="DataType">Type</label>
+                <select id="DataType" asp-for="DataType" class="form-select form-select-sm">
+                    @foreach (var dt in YuktiraERP.Web.Pages.Admin.CustomFieldsModel.DataTypes) { <option value="@dt">@dt</option> }
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label" for="ValidationRegex">Regex (opt.)</label><input id="ValidationRegex" asp-for="ValidationRegex" class="form-control form-control-sm font-monospace" placeholder="^[A-Z0-9-]+$" /></div>
+            <div class="col-md-1"><label class="form-check"><input class="form-check-input" type="checkbox" asp-for="IsRequired" /> Req.</label></div>
+            <div class="col-md-1"><button type="submit" class="btn btn-sm btn-primary w-100">Save</button></div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="card-header">Defined Custom Fields (@Model.Definitions.Count)</div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Entity</th><th>Field Name</th><th>Label</th><th>Type</th><th>Required</th><th>Regex</th><th>Status</th></tr></thead>
+                <tbody>
+                @if (Model.Definitions.Count == 0) { <tr><td colspan="7" class="text-muted text-center p-3">No custom fields defined yet.</td></tr> }
+                @foreach (var d in Model.Definitions)
+                {
+                    <tr>
+                        <td>@d.TargetEntity</td><td><code>@d.FieldName</code></td><td>@d.FieldLabel</td>
+                        <td>@d.DataType</td><td>@(d.IsRequired ? "Yes" : "No")</td>
+                        <td><code>@(string.IsNullOrEmpty(d.ValidationRegex) ? "—" : d.ValidationRegex)</code></td>
+                        <td><span class="badge @(d.IsActive ? "bg-success" : "bg-secondary")">@(d.IsActive ? "Active" : "Inactive")</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

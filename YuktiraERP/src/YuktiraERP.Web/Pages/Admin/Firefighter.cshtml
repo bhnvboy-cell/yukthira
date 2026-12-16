@@ -1,0 +1,75 @@
+@page
+@model YuktiraERP.Web.Pages.Admin.FirefighterModel
+@using YuktiraERP.Core.Domain.UI
+@{ ViewData["Title"] = "Emergency / Firefighter Access (EAM)"; }
+<partial name="_StandardToolbar" model="TCodePageType.Configuration" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Emergency / Firefighter Access</h2>
+    <a asp-page="/Admin/PositionAuthority" class="btn btn-sm btn-outline-secondary">Back to Position Authority</a>
+</div>
+<p class="text-muted">Grant time-boxed emergency elevated access (1–8 hours) tied to an incident ticket. Maker-checker prevents self-grants, and every elevated action is logged.</p>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="status">@Model.Message</div>
+}
+
+<div class="card mb-4"><div class="card-body">
+    <h5 class="mb-3">Grant Firefighter Session</h5>
+    <form method="post" asp-page-handler="Start" class="row g-2 align-items-end">
+        <div class="col-md-2"><label class="form-label" for="UserId">User</label>
+            <select id="UserId" asp-for="UserId" class="form-select form-select-sm" required>
+                <option value="">Select user...</option>
+                @foreach (var u in Model.ActiveUsers) { <option value="@u.UserId">@u.UserId (@u.Role)</option> }
+            </select></div>
+        <div class="col-md-2"><label class="form-label" for="TicketReference">Ticket Ref</label><input id="TicketReference" asp-for="TicketReference" class="form-control form-control-sm" placeholder="INC-1234" required /></div>
+        <div class="col-md-2"><label class="form-label" for="ElevatedPosition">Elevated Position</label>
+            <select id="ElevatedPosition" asp-for="ElevatedPosition" class="form-select form-select-sm">
+                @foreach (var p in Model.Positions) { <option value="@p.Code">@p.Name</option> }
+            </select></div>
+        <div class="col-md-1"><label class="form-label" for="DurationHours">Hours</label><input id="DurationHours" asp-for="DurationHours" type="number" min="1" max="8" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label" for="Reason">Reason</label><input id="Reason" asp-for="Reason" class="form-control form-control-sm" placeholder="Urgent period-close fix" required /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-warning w-100">Start Session</button></div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <h5>Firefighter Sessions &amp; Audit Log</h5>
+    @if (Model.Sessions.Count == 0)
+    {
+        <p class="text-muted mb-0">No firefighter sessions recorded.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead><tr><th>User</th><th>Elevated As</th><th>Ticket</th><th>Reason</th><th>Granted By</th><th>Window (UTC)</th><th>Status</th><th>Logged Actions</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var s in Model.Sessions)
+            {
+                <tr>
+                    <td><code>@s.UserId</code></td>
+                    <td>@s.ElevatedPosition</td>
+                    <td><code>@s.TicketReference</code></td>
+                    <td>@s.Reason</td>
+                    <td>@s.GrantedBy</td>
+                    <td>@s.StartedAtUtc.ToString("yyyy-MM-dd HH:mm") → @s.ExpiresAtUtc.ToString("HH:mm")</td>
+                    <td><span class="badge @(s.Status == "Active" ? "bg-warning text-dark" : "bg-secondary")">@s.Status</span></td>
+                    <td>@s.Actions.Count</td>
+                    <td>
+                        @if (s.Status == "Active")
+                        {
+                            <form method="post" asp-page-handler="End" class="d-inline">
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">End Now</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+</div></div>

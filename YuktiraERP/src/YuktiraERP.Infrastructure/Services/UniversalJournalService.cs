@@ -43,7 +43,9 @@ public class UniversalJournalService : IUniversalJournalService
             };
         }
 
-        var docNumber = GenerateDocumentNumber();
+        var docNumber = string.IsNullOrWhiteSpace(request.DocumentNumber)
+            ? GenerateDocumentNumber()
+            : request.DocumentNumber;
         var now = DateTime.UtcNow;
         int lineNum = 1;
 

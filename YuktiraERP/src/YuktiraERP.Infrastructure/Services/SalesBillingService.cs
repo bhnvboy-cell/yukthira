@@ -10,16 +10,16 @@ public class SalesBillingService : ISalesBillingService
 {
     private readonly YuktiraDbContext _db;
     private readonly IPricingEngineService _pricingEngine;
+    private readonly IAccountDeterminationService _accountDetermination;
+    private readonly IUniversalJournalService _journal;
 
-    private const string GL_CUSTOMER_AR = "1400";
-    private const string GL_REVENUE = "4000";
-    private const string GL_FREIGHT = "4100";
-    private const string GL_OUTPUT_TAX = "2300";
-
-    public SalesBillingService(YuktiraDbContext db, IPricingEngineService pricingEngine)
+    public SalesBillingService(YuktiraDbContext db, IPricingEngineService pricingEngine,
+        IAccountDeterminationService accountDetermination, IUniversalJournalService journal)
     {
         _db = db;
         _pricingEngine = pricingEngine;
+        _accountDetermination = accountDetermination;
+        _journal = journal;
     }
 
     public async Task<BillingReleaseResult> ReleaseBillingDocumentToFIAsync(Guid billingDocumentId, Guid tenantId)
@@ -41,7 +41,7 @@ public class SalesBillingService : ISalesBillingService
         }
 
         var deliveryEntity = await _db.Deliveries
-            .FirstOrDefaultAsync(d => d.DeliveryNumber == billingDoc.SoNumber);
+            .FirstOrDefaultAsync(d => d.SoNumber == billingDoc.SoNumber || d.DeliveryNumber == billingDoc.SoNumber);
 
         var soNumber = billingDoc.SoNumber;
         var deliveryNumber = deliveryEntity?.DeliveryNumber ?? "";
@@ -81,9 +81,11 @@ public class SalesBillingService : ISalesBillingService
         decimal totalCredit = 0m;
 
         var arDebit = pricingResult.TotalGrossAmount;
+        var arAccount = await _accountDetermination.ResolveAccountAsync(
+            tenantId, "AR", "*", "1400");
         journalLines.Add(new BillingReleaseJournalLine
         {
-            AccountCode = GL_CUSTOMER_AR,
+            AccountCode = arAccount,
             AccountName = $"AR - {customerName}",
             Description = $"Billing {billingDoc.DocumentNumber} - AR Control",
             DebitAmount = arDebit,
@@ -94,9 +96,11 @@ public class SalesBillingService : ISalesBillingService
         totalDebit += arDebit;
 
         var revenueCredit = pricingResult.TotalBaseAmount;
+        var revenueAccount = await _accountDetermination.ResolveAccountAsync(
+            tenantId, "REVENUE", "*", "4000");
         journalLines.Add(new BillingReleaseJournalLine
         {
-            AccountCode = GL_REVENUE,
+            AccountCode = revenueAccount,
             AccountName = "Revenue",
             Description = $"Billing {billingDoc.DocumentNumber} - Revenue",
             DebitAmount = 0,
@@ -108,9 +112,11 @@ public class SalesBillingService : ISalesBillingService
 
         if (pricingResult.TotalFreightAmount > 0)
         {
+            var freightAccount = await _accountDetermination.ResolveAccountAsync(
+                tenantId, "FREIGHT", "*", "4100");
             journalLines.Add(new BillingReleaseJournalLine
             {
-                AccountCode = GL_FREIGHT,
+                AccountCode = freightAccount,
                 AccountName = "Freight Charges",
                 Description = $"Billing {billingDoc.DocumentNumber} - Freight",
                 DebitAmount = 0,
@@ -123,9 +129,11 @@ public class SalesBillingService : ISalesBillingService
 
         if (pricingResult.TotalTaxAmount > 0)
         {
+            var taxAccount = await _accountDetermination.ResolveAccountAsync(
+                tenantId, "OUTPUT_TAX", "*", "2300");
             journalLines.Add(new BillingReleaseJournalLine
             {
-                AccountCode = GL_OUTPUT_TAX,
+                AccountCode = taxAccount,
                 AccountName = "Output Tax Payable",
                 Description = $"Billing {billingDoc.DocumentNumber} - VAT/Tax",
                 DebitAmount = 0,
@@ -138,47 +146,39 @@ public class SalesBillingService : ISalesBillingService
 
         if (Math.Abs(totalDebit - totalCredit) > 0.01m)
         {
-            result.Warnings.Add($"Debit/Credit imbalance: Debit={totalDebit:F2}, Credit={totalCredit:F2}. Difference={Math.Abs(totalDebit - totalCredit):F2}");
+            // Rule 4: double entry always balances. Never post an unbalanced journal.
+            result.Errors.Add($"Debit/Credit imbalance: Debit={totalDebit:F2}, Credit={totalCredit:F2}. Difference={Math.Abs(totalDebit - totalCredit):F2}");
+            return result;
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
-            var universalJournalLines = new List<UniversalJournalEntity>();
-            int lineNum = 1;
-
-            foreach (var jl in journalLines)
+            // H2: one journal write path. Billing posts through the universal
+            // journal service instead of writing journal rows directly.
+            var journal = await _journal.PostAsync(new JournalPostRequest
             {
-                universalJournalLines.Add(new UniversalJournalEntity
+                CompanyCode = "1000",
+                FiscalYear = fiscalYear,
+                DocumentDate = billingDoc.Date,
+                PostingDate = postingDate,
+                DocumentType = "FI-BILLING",
+                Reference = billingDoc.DocumentNumber,
+                HeaderText = $"Billing {billingDoc.DocumentNumber}",
+                DocumentNumber = fiDocNumber,
+                LineItems = journalLines.Select(jl => new JournalLineItemRequest
                 {
-                    TenantId = tenantId,
-                    FiscalYear = postingDate.Year,
-                    Period = postingDate.Month,
-                    DocumentNumber = fiDocNumber,
-                    DocumentType = "FI-BILLING",
-                    DocumentDate = billingDoc.Date,
-                    PostingDate = postingDate,
-                    LineNumber = lineNum++,
-                    AccountCode = jl.AccountCode,
-                    AccountName = jl.AccountName,
-                    AccountType = jl.DebitAmount > 0 ? "DEBIT" : "CREDIT",
+                    GlAccount = jl.AccountCode,
                     DebitAmount = jl.DebitAmount,
                     CreditAmount = jl.CreditAmount,
                     Currency = "INR",
-                    ExchangeRate = 1.0m,
-                    AmountLC = jl.DebitAmount > 0 ? jl.DebitAmount : jl.CreditAmount,
                     CostCenter = jl.CostCenter,
                     ProfitCenter = jl.ProfitCenter,
-                    CustomerCode = customerCode,
-                    Reference = billingDoc.DocumentNumber,
-                    Description = jl.Description,
-                    CreatedBy = "SYSTEM",
-                    PostedAt = postingDate,
-                    Status = "Posted"
-                });
-            }
-
-            _db.UniversalJournals.AddRange(universalJournalLines);
+                    Description = jl.Description
+                }).ToList()
+            });
+            if (!journal.Success)
+                throw new InvalidOperationException($"Journal posting failed: {journal.Message}");
 
             var arEntry = new AREntryEntity
             {

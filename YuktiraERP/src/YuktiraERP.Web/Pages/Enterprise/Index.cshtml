@@ -1,0 +1,109 @@
+@page
+@model YuktiraERP.Web.Pages.Enterprise.IndexModel
+@{
+    ViewData["Title"] = "Enterprise 3.2 Suite";
+}
+
+<div class="container-fluid py-3 yk-fade-in">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="mb-0 fw-bold">YuktiraERP 3.2 Enterprise Command Center</h2>
+            <small class="text-muted">End-to-End Interactive Console for Phases 2–8 (Finance Depth, Commercial, Mfg/EPCIS, Payroll Packs, SSO/GDPR &amp; Platform/EDI)</small>
+        </div>
+        <span class="badge bg-primary-subtle text-primary px-3 py-2">v3.2.0 • Migrations 001–062</span>
+    </div>
+
+    <ul class="nav nav-pills mb-3 gap-1" id="entTabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-fi" type="button">Finance Depth (FI/CO)</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-sd" type="button">Pricing, ATP &amp; RFx</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-pp" type="button">Costing &amp; EPCIS 2.0</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-hr" type="button">Payroll Packs &amp; OData</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-sec" type="button">SSO, Org Auth &amp; GDPR</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-plat" type="button">Connectors, EDI &amp; i18n</button></li>
+    </ul>
+
+    <div class="tab-content card shadow-sm border-0 p-3">
+        <div class="tab-pane fade show active" id="tab-fi">
+            <h5 class="fw-semibold">Parallel Ledgers, Liquidity Forecast &amp; Statutory SAF-T</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="callApi('GET', '/api/v1/fi/ledgers')">List Parallel Ledgers</button>
+                <button class="btn btn-sm btn-outline-success" onclick="callApi('GET', '/api/v1/fi/treasury/liquidity-forecast')">AR/AP Liquidity Forecast</button>
+                <button class="btn btn-sm btn-outline-info" onclick="callApi('GET', '/api/v1/fi/statutory/vat-gst-return?regime=IN_GSTR3B&period=2026-12')">GST/VAT Return</button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="callApi('GET', '/api/v1/fi/budgets/commitments?version=V1')">Budget Commitments</button>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-sd">
+            <h5 class="fw-semibold">Condition Pricing Simulation, ATP &amp; Spend Analytics</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="callApi('POST', '/api/v1/commercial/pricing/simulate', {customerCode:'CUST01',materialCode:'MAT01',quantity:120,unitPrice:50,freightPercent:5,taxPercent:18})">Simulate Scale Pricing (120 qty)</button>
+                <button class="btn btn-sm btn-outline-success" onclick="callApi('GET', '/api/v1/commercial/procurement/spend-analytics')">Vendor Spend Analytics</button>
+                <button class="btn btn-sm btn-outline-warning" onclick="callApi('GET', '/api/v1/commercial/vendors/duplicates?name=Apex')">Duplicate Vendor Scan</button>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-pp">
+            <h5 class="fw-semibold">GS1 SSCC-18, EPCIS 2.0 &amp; Product Cost Roll-Up</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="callApi('GET', '/api/v1/mfg/serialization/sscc?companyPrefix=0614141&serialRef=000042')">Generate GS1 SSCC-18</button>
+                <button class="btn btn-sm btn-outline-success" onclick="callApi('POST', '/api/v1/mfg/costing/rollup-settle', {materialCode:'FG-100',materialCost:600,laborAndOverheadCost:450,coProductCredit:50,actualTotalCost:1080,wipAmount:150,settleToFi:true})">Run Cost Roll-Up &amp; FI Settle</button>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-hr">
+            <h5 class="fw-semibold">Country Payroll Packs (IN / SA / GENERIC) &amp; OData v4</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="callApi('POST', '/api/v1/phase7/payroll/run', {countryCode:'IN',period:'2026-12',employeeCode:'EMP-101',basicPay:40000,allowances:20000,isCitizen:true})">Run India Payroll (PF/ESI/TDS)</button>
+                <button class="btn btn-sm btn-outline-success" onclick="callApi('POST', '/api/v1/phase7/payroll/run', {countryCode:'SA',period:'2026-12',employeeCode:'EMP-202',basicPay:10000,allowances:2000,isCitizen:true})">Run KSA Payroll (GOSI/WPS)</button>
+                <button class="btn btn-sm btn-outline-info" onclick="callApi('GET', '/api/v1/phase7/analytics/odata/sales?top=10')">OData v4 Sales Export</button>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-sec">
+            <h5 class="fw-semibold">Federated SSO, SCIM 2.0, Org Auth &amp; GDPR Compliance</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="callApi('GET', '/api/v1/sso/providers')">List Tenant IdPs (OIDC/SAML/LDAP)</button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="callApi('GET', '/scim/v2/Groups')">SCIM 2.0 Groups</button>
+                <button class="btn btn-sm btn-outline-info" onclick="callApi('GET', '/api/v1/security/org-rules')">SAP-Style Org Auth Rules</button>
+                <button class="btn btn-sm btn-outline-warning" onclick="callApi('GET', '/api/v1/gdpr/ropa')">GDPR RoPA Register</button>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-plat">
+            <h5 class="fw-semibold">17-Connector Vault, AsyncAPI 3.0, Hijri Calendar &amp; Country COA</h5>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-primary" onclick="callApi('GET', '/api/v1/platform/connectors/catalog')">17-Connector Catalog</button>
+                <button class="btn btn-sm btn-outline-success" onclick="callApi('GET', '/api/v1/platform/asyncapi.json')">AsyncAPI 3.0 Spec</button>
+                <button class="btn btn-sm btn-outline-info" onclick="callApi('GET', '/api/v1/platform/i18n/hijri')">Hijri (Um Al-Qura) Date</button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="callApi('GET', '/api/v1/platform/i18n/coa-template/SA')">KSA COA Template</button>
+            </div>
+        </div>
+
+        <div class="mt-2">
+            <label class="form-label fw-semibold small text-uppercase text-muted">Live API Response</label>
+            <pre id="entApiOutput" class="bg-dark text-light p-3 rounded small" style="max-height: 360px; overflow:auto;">Click any action above to execute against the live YuktiraERP 3.2 API...</pre>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function callApi(method, url, body) {
+    const out = document.getElementById('entApiOutput');
+    out.textContent = `Calling ${method} ${url}...`;
+    try {
+        const opts = { method, headers: { 'Content-Type': 'application/json' } };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(url, opts);
+        const txt = await res.text();
+        try {
+            out.textContent = `HTTP ${res.status}\n` + JSON.stringify(JSON.parse(txt), null, 2);
+        } catch {
+            out.textContent = `HTTP ${res.status}\n` + txt;
+        }
+    } catch (e) {
+        out.textContent = 'Error: ' + e.message;
+    }
+}
+</script>
+}

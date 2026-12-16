@@ -13,6 +13,8 @@ namespace YuktiraERP.Core.Interfaces
         public string DocumentType { get; set; } = string.Empty;
         public string Reference { get; set; } = string.Empty;
         public string HeaderText { get; set; } = string.Empty;
+        /// <summary>Optional caller-supplied document number (number range); generated when empty.</summary>
+        public string DocumentNumber { get; set; } = string.Empty;
         public List<JournalLineItemRequest> LineItems { get; set; } = new();
     }
 

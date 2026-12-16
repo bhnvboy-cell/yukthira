@@ -1,0 +1,72 @@
+@page
+@using YuktiraERP.Core.Domain.UI
+@model YuktiraERP.Web.Pages.LaunchpadModel
+@{
+    ViewData["Title"] = "Launchpad";
+    ViewData["TCode"] = "LAUNCHPAD";
+    ViewData["PageType"] = "Overview";
+}
+
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h1 class="h4 mb-0">Launchpad</h1>
+        <button class="yk-btn" type="button" data-command-palette-open title="Search (Ctrl+K)">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span>Search… (Ctrl+K)</span>
+        </button>
+    </div>
+
+    <!-- Worklist / inbox -->
+    <section class="mb-4" aria-labelledby="worklistHeading">
+        <h2 class="h6 text-uppercase text-muted" id="worklistHeading">Inbox</h2>
+        @if (Model.Worklist.Items.Count == 0)
+        {
+            <div class="alert alert-success py-2" role="status">
+                Nothing needs attention right now.
+            </div>
+        }
+        else
+        {
+            <div class="row g-2">
+                @foreach (var item in Model.Worklist.Items)
+                {
+                    var severityClass = item.Severity == "High" ? "border-danger" : item.Severity == "Medium" ? "border-warning" : "border-secondary";
+                    <div class="col-md-4">
+                        <a href="@item.Reference" class="card text-decoration-none h-100 @severityClass" style="border-left-width:4px">
+                            <div class="card-body py-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong>@item.Title</strong>
+                                    <span class="badge bg-dark">@item.Count</span>
+                                </div>
+                                <small class="text-muted">@item.Category · @item.Severity</small>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <!-- Module tiles -->
+    @foreach (var group in Model.ModuleGroups)
+    {
+        <section class="mb-4" aria-labelledby="grp-@group.Key.GetHashCode()">
+            <h2 class="h6 text-uppercase text-muted" id="grp-@group.Key.GetHashCode()">@group.Key</h2>
+            <div class="row g-2">
+                @foreach (var module in group.OrderBy(m => m.Code))
+                {
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <a href="@module.BaseRoute" class="card h-100 text-decoration-none"
+                           title="@module.Name" data-module-code="@module.Code">
+                            <div class="card-body py-3 text-center">
+                                <i class="bi @module.Icon fs-4" aria-hidden="true" style="color:@module.Color"></i>
+                                <div class="fw-semibold mt-1">@module.Code</div>
+                                <small class="text-muted d-block text-truncate">@module.Name</small>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>

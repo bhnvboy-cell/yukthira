@@ -10,6 +10,7 @@ using YuktiraERP.Infrastructure.Hubs;
 using YuktiraERP.Infrastructure.MultiTenant;
 using YuktiraERP.Web.Middleware;
 using YuktiraERP.Infrastructure.Security;
+using YuktiraERP.Core.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,7 +33,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddLocalization();
 builder.Services.Configure<Microsoft.AspNetCore.Builder.RequestLocalizationOptions>(options =>
 {
-    var supported = new[] { "en", "hi", "ta", "te", "fr", "es" };
+    var supported = new[] { "en", "hi", "ta", "te", "fr", "es", "ar" };
     options.SetDefaultCulture("en")
         .AddSupportedCultures(supported)
         .AddSupportedUICultures(supported);
@@ -85,16 +86,6 @@ using (var scope = app.Services.CreateScope())
     var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
     await seeder.SeedAsync();
 
-    // Auto-unlock any locked accounts on startup
-    var db = scope.ServiceProvider.GetRequiredService<YuktiraERP.Infrastructure.Data.YuktiraDbContext>();
-    var lockedUsers = await db.AdminUsers.Where(u => u.LockedUntil != null && u.LockedUntil > DateTime.UtcNow).ToListAsync();
-    foreach (var u in lockedUsers)
-    {
-        u.LockedUntil = null;
-        u.FailedLoginAttempts = 0;
-    }
-    if (lockedUsers.Count > 0) await db.SaveChangesAsync();
-
     // Load plugins from the plugins/ folder (logs & activates IYuktiraPlugin assemblies)
     var loader = scope.ServiceProvider.GetRequiredService<YuktiraERP.PluginSdk.PluginLoader>();
     try { loader.LoadAll(); }
@@ -102,23 +93,58 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseSecurityHeaders();
+app.UseMiddleware<YuktiraERP.Infrastructure.Observability.CorrelationIdMiddleware>();
 app.UseSerilogRequestLogging();
-app.UseMiddleware<TenantMiddleware>();
-app.UseMiddleware<TenantCultureMiddleware>();
 app.UseRequestLocalization();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
+
+// Tenant resolution runs AFTER authentication so the tenant comes from the
+// validated JWT "TenantId" claim only, never from a client-controlled header
+// or URL segment. Fail closed: no tenant → no data.
+app.UseMiddleware<TenantMiddleware>();
+app.UseMiddleware<TenantCultureMiddleware>();
 app.UseMiddleware<SecurityGuardMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<ApiReverseProxyMiddleware>();
 
 app.MapRazorPages();
 app.MapControllers();
+app.MapGet("/ui-lookups/{kind}", async (string kind, IValueHelpService valueHelp, HttpContext http, CancellationToken ct) =>
+{
+    // One implementation (E2): the page lookups delegate to the shared value-help service.
+    var tenantClaim = http.User.FindFirst("TenantId")?.Value;
+    // Development seed fallback: unauthenticated/tenant-less localhost sessions see the demo tenant.
+    var tenantId = Guid.TryParse(tenantClaim, out var tid) ? tid : Guid.Parse("00000000-0000-0000-0000-000000000001");
+    return Results.Ok(await valueHelp.SearchAsync(tenantId, kind, null, 100, ct));
+}).RequireAuthorization();
+
+app.MapGet("/ui-command-palette", async (string? q, ICommandPaletteService palette, HttpContext http, CancellationToken ct) =>
+{
+    var tenantClaim = http.User.FindFirst("TenantId")?.Value;
+    var tenantId = Guid.TryParse(tenantClaim, out var tid) ? tid : Guid.Empty;
+    return Results.Ok(await palette.SearchAsync(tenantId, q, 20, ct));
+}).RequireAuthorization();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapHub<YuktiraNotificationHub>("/hubs/mobile");
 app.MapHub<DashboardHub>("/hubs/dashboard");
+app.MapPost("/set-language", async (HttpContext http) =>
+{
+    var form = await http.Request.ReadFormAsync();
+    var culture = form["culture"].ToString();
+    var returnUrl = form["returnUrl"].ToString();
+    if (!string.IsNullOrWhiteSpace(culture))
+    {
+        http.Response.Cookies.Append(
+            Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.DefaultCookieName,
+            Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.MakeCookieValue(new Microsoft.AspNetCore.Localization.RequestCulture(culture)),
+            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax });
+    }
+    var safeUrl = !string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//") ? returnUrl : "/Dashboard";
+    return Results.LocalRedirect(safeUrl);
+}).AllowAnonymous();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

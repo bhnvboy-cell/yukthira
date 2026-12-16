@@ -1,6 +1,8 @@
 using HotChocolate;
 using HotChocolate.Data;
+using HotChocolate.Types;
 using Microsoft.EntityFrameworkCore;
+using YuktiraERP.Core.Interfaces;
 using YuktiraERP.Infrastructure.Data;
 using YuktiraERP.Infrastructure.Data.Entities;
 
@@ -8,133 +10,158 @@ namespace YuktiraERP.Api.GraphQL;
 
 public class Query
 {
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<MaterialMasterEntity> GetMaterials([Service] YuktiraDbContext db)
-        => db.MaterialMasters.AsNoTracking();
+    public IQueryable<MaterialMasterEntity> GetMaterials([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.MaterialMasters.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<CustomerEntity> GetCustomers([Service] YuktiraDbContext db)
-        => db.Customers.AsNoTracking();
+    public IQueryable<CustomerEntity> GetCustomers([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.Customers.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<VendorEntity> GetVendors([Service] YuktiraDbContext db)
-        => db.Vendors.AsNoTracking();
+    public IQueryable<VendorEntity> GetVendors([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.Vendors.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<SalesOrderEntity> GetSalesOrders([Service] YuktiraDbContext db)
-        => db.SalesOrders.Include(s => s.Lines).AsNoTracking();
+    public IQueryable<SalesOrderEntity> GetSalesOrders([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.SalesOrders.Include(s => s.Lines).AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
     public async Task<SalesOrderEntity?> GetSalesOrderByIdAsync(
-        Guid id, [Service] YuktiraDbContext db)
-        => await db.SalesOrders.Include(s => s.Lines).FirstOrDefaultAsync(s => s.Id == id);
+        Guid id, [Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => await db.SalesOrders.Include(s => s.Lines).AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == id && s.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<PurchaseOrderEntity> GetPurchaseOrders([Service] YuktiraDbContext db)
-        => db.PurchaseOrders.Include(p => p.Items).AsNoTracking();
+    public IQueryable<PurchaseOrderEntity> GetPurchaseOrders([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.PurchaseOrders.Include(p => p.Items).AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
     public async Task<PurchaseOrderEntity?> GetPurchaseOrderByIdAsync(
-        Guid id, [Service] YuktiraDbContext db)
-        => await db.PurchaseOrders.Include(p => p.Items).FirstOrDefaultAsync(p => p.Id == id);
+        Guid id, [Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => await db.PurchaseOrders.Include(p => p.Items).AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<ProductionOrderEntity> GetProductionOrders([Service] YuktiraDbContext db)
-        => db.ProductionOrders.AsNoTracking();
+    public IQueryable<ProductionOrderEntity> GetProductionOrders([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.ProductionOrders.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
     public async Task<ProductionOrderEntity?> GetProductionOrderByIdAsync(
-        Guid id, [Service] YuktiraDbContext db)
-        => await db.ProductionOrders.FindAsync(id);
+        Guid id, [Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => await db.ProductionOrders.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<StockItemEntity> GetStockItems([Service] YuktiraDbContext db)
-        => db.StockItems.AsNoTracking();
+    public IQueryable<StockItemEntity> GetStockItems([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.StockItems.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<StockMovementEntity> GetStockMovements([Service] YuktiraDbContext db)
-        => db.StockMovements.AsNoTracking();
+    public IQueryable<StockMovementEntity> GetStockMovements([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.StockMovements.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<BatchEntity> GetBatches([Service] YuktiraDbContext db)
-        => db.Batches.AsNoTracking();
+    public IQueryable<BatchEntity> GetBatches([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.Batches.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<QualityNotificationEntity> GetQualityNotifications([Service] YuktiraDbContext db)
-        => db.QualityNotifications.AsNoTracking();
+    public IQueryable<QualityNotificationEntity> GetQualityNotifications([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.QualityNotifications.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<InspectionLotEntity> GetInspectionLots([Service] YuktiraDbContext db)
-        => db.InspectionLots.AsNoTracking();
+    public IQueryable<InspectionLotEntity> GetInspectionLots([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.InspectionLots.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<UniversalJournalEntity> GetJournalEntries([Service] YuktiraDbContext db)
-        => db.UniversalJournals.AsNoTracking();
+    public IQueryable<UniversalJournalEntity> GetJournalEntries([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.UniversalJournals.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<MaintenanceOrderEntity> GetMaintenanceOrders([Service] YuktiraDbContext db)
-        => db.MaintenanceOrders.AsNoTracking();
+    public IQueryable<MaintenanceOrderEntity> GetMaintenanceOrders([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.MaintenanceOrders.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<EquipmentEntity> GetEquipments([Service] YuktiraDbContext db)
-        => db.Equipments.AsNoTracking();
+    public IQueryable<EquipmentEntity> GetEquipments([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.Equipments.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<WavePickEntity> GetWavePicks([Service] YuktiraDbContext db)
-        => db.WavePicks.AsNoTracking();
+    public IQueryable<WavePickEntity> GetWavePicks([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.WavePicks.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<VelocitySlottingEntity> GetVelocitySlottings([Service] YuktiraDbContext db)
-        => db.VelocitySlottings.AsNoTracking();
+    public IQueryable<VelocitySlottingEntity> GetVelocitySlottings([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.VelocitySlottings.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<BinMasterEntity> GetBinMasters([Service] YuktiraDbContext db)
-        => db.BinMasters.AsNoTracking();
+    public IQueryable<BinMasterEntity> GetBinMasters([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.BinMasters.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<ImmutableAuditTrailEntity> GetAuditTrails([Service] YuktiraDbContext db)
-        => db.ImmutableAuditTrails.AsNoTracking();
+    public IQueryable<ImmutableAuditTrailEntity> GetAuditTrails([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.ImmutableAuditTrails.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<SoxViolationEntity> GetSoxViolations([Service] YuktiraDbContext db)
-        => db.SoxViolations.AsNoTracking();
+    public IQueryable<SoxViolationEntity> GetSoxViolations([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.SoxViolations.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<AiForecastEntity> GetAiForecasts([Service] YuktiraDbContext db)
-        => db.AiForecasts.AsNoTracking();
+    public IQueryable<AiForecastEntity> GetAiForecasts([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.AiForecasts.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
+    [UsePaging(IncludeTotalCount = true, MaxPageSize = 200, DefaultPageSize = 50)]
     [UseFiltering]
     [UseSorting]
-    public IQueryable<AiAnomalyEntity> GetAiAnomalies([Service] YuktiraDbContext db)
-        => db.AiAnomalies.AsNoTracking();
+    public IQueryable<AiAnomalyEntity> GetAiAnomalies([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
+        => db.AiAnomalies.AsNoTracking().Where(x => x.TenantId == tenant.TenantId);
 
-    public async Task<DashboardSummaryType> GetDashboardAsync([Service] YuktiraDbContext db)
+    public async Task<DashboardSummaryType> GetDashboardAsync([Service] YuktiraDbContext db, [Service] ITenantContext tenant)
     {
-        var materials = await db.MaterialMasters.AsNoTracking().ToListAsync();
-        var stockItems = await db.StockItems.AsNoTracking().ToListAsync();
-        var salesOrders = await db.SalesOrders.AsNoTracking().ToListAsync();
-        var purchaseOrders = await db.PurchaseOrders.AsNoTracking().ToListAsync();
-        var prodOrders = await db.ProductionOrders.AsNoTracking().ToListAsync();
-        var qmLots = await db.InspectionLots.AsNoTracking().ToListAsync();
-        var journalEntries = await db.UniversalJournals.AsNoTracking().ToListAsync();
-        var movements = await db.StockMovements.AsNoTracking().ToListAsync();
+        var tid = tenant.TenantId;
+        var materials = await db.MaterialMasters.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var stockItems = await db.StockItems.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var salesOrders = await db.SalesOrders.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var purchaseOrders = await db.PurchaseOrders.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var prodOrders = await db.ProductionOrders.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var qmLots = await db.InspectionLots.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var journalEntries = await db.UniversalJournals.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
+        var movements = await db.StockMovements.AsNoTracking().Where(x => x.TenantId == tid).ToListAsync();
 
         var totalStockValue = stockItems.Sum(s => s.Value);
         var lowStock = stockItems.Where(s => s.Quantity <= s.MinStock).ToList();
@@ -222,9 +249,11 @@ public class Query
     }
 
     public async Task<List<MaterialStockAlertType>> GetStockAlertsAsync(
-        [Service] YuktiraDbContext db)
+        [Service] YuktiraDbContext db, [Service] ITenantContext tenant)
     {
-        var stockItems = await db.StockItems.AsNoTracking().ToListAsync();
+        var stockItems = await db.StockItems.AsNoTracking()
+            .Where(x => x.TenantId == tenant.TenantId)
+            .ToListAsync();
         return stockItems
             .Where(s => s.Quantity <= s.MinStock || s.Quantity >= s.MaxStock)
             .Select(s => new MaterialStockAlertType

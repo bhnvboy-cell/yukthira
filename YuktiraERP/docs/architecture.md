@@ -10,11 +10,11 @@ Yuktira (Sanskrit: युक्ति — "logic, intelligence, strategic reason
 | Frontend | ASP.NET Core Razor Pages, Bootstrap 5, jQuery, Chart.js, SignalR JS client |
 | API | ASP.NET Core Web API 10.0, REST, JWT |
 | Backend | .NET 10, C# 13 |
-| Database | PostgreSQL (single `yuktira_core` schema), Entity Framework Core |
-| Real-Time | SignalR (NotificationHub) |
-| Reverse Proxy | Apache HTTP Server 2.4 (apache-config/ provided) |
+| Database | PostgreSQL 18, Entity Framework Core, schema-per-concern (~40 schemas, see README) |
+| Real-Time | SignalR (NotificationHub, DashboardHub, MES hub) |
+| Reverse Proxy | Apache / nginx (apache-config/ provided) |
 | Container | Docker (Dockerfile.api, Dockerfile.web, docker-compose.yml provided) |
-| CI/CD | GitHub Actions (recommended — no workflow files checked in yet) |
+| CI/CD | GitHub Actions (`.github/workflows/` at the repository root) |
 
 ## Solution Structure
 
@@ -41,10 +41,10 @@ YuktiraERP/
 
 ## Multi-Tenant Architecture
 
-- **Isolation**: Shared database with a `tenant_id` column on tenant-scoped entities; the `TenantSaveChangesInterceptor` automatically stamps `TenantId` on insert, and queries are filtered via `ITenantContext`.
-- **Resolution Modes**: HTTP header (`X-Tenant-Id`), JWT claim; subdomain/URL-segment modes are supported by `TenantMiddleware` design.
-- **Middleware**: `TenantMiddleware` resolves and injects tenant context per request.
-- **Data layout**: Single schema (`yuktira_core`); tables named by pluralized entity names (e.g. `MaterialMasters`).
+- **Isolation**: Shared database with a `tenant_id` column on tenant-scoped entities; the `TenantSaveChangesInterceptor` automatically stamps `TenantId` on insert, and queries are filtered by the global EF Core query filter using `ITenantContext`.
+- **Resolution**: Tenant identity comes from the **validated JWT `TenantId` claim** (`TenantContext`). `TenantMiddleware` runs *after* authentication. `X-Tenant-Id` request headers are deliberately **not trusted**; subdomain/path resolution exists only for routing hints, never for authorization.
+- **Middleware**: `TenantMiddleware` injects tenant context per request after `UseAuthentication`.
+- **Data layout**: Schema-per-concern (e.g. `yuktira_core`, `yuktira_mm`, `yuktira_fi`, `common`, `identity`, `outbox`); see the README's authoritative schema list.
 
 ## Authentication Flow
 
@@ -57,12 +57,12 @@ YuktiraERP/
 
 ## Module Architecture
 
-Each ERP module (MM, SD, PP, QM, WM, FI, HR, CRM, LIMS, BI, CO, PS, PM):
+Each ERP module (MM, SD, PP, QM, WM, FI, HR, CRM, LIMS, BI, CO, PS, PM, MES, …):
 - Uses shared services (audit, notification, workflow, approval)
-- Integrates via common interfaces and events
+- Integrates via common interfaces and domain events (canonical transactional outbox)
 - Supports plugin extensions via Plugin SDK
 - Transaction codes (SAP-style) for navigation
-- Sits in the shared `yuktira_core` schema (no per-module schemas)
+- Owns its data in its own schema (schema-per-concern); other modules read through interfaces or views, never by writing to its tables
 
 ## Key Design Patterns
 

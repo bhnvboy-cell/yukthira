@@ -46,6 +46,13 @@ public class SecurityGuardMiddleware
             return;
         }
 
+        if (authenticated && topFolder != "Auth" && topFolder != "health" &&
+            string.Equals(context.User?.FindFirst("MustChangePassword")?.Value, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Redirect("/Auth/ChangePassword");
+            return;
+        }
+
         string? deniedBy = null;
         string? ruleSource = null;
         string? reason = null;

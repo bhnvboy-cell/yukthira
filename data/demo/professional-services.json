@@ -1,0 +1,9 @@
+{
+  "industry": "Professional Services",
+  "version": "3.2.0",
+  "costCenters": [{ "code": "CC-CONS", "name": "ERP Implementation Practice" }],
+  "materials": [
+    { "code": "SRV-ARCH-HR", "name": "Principal Architect Consulting Hour", "type": "SRV", "uom": "HR", "price": 195.00 },
+    { "code": "SRV-SUP-MO", "name": "Managed Support Retainer (Monthly)", "type": "SRV", "uom": "MON", "price": 3500.00 }
+  ]
+}

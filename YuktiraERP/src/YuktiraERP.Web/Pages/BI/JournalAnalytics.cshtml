@@ -1,0 +1,65 @@
+@page
+@model YuktiraERP.Web.Pages.BI.JournalAnalyticsModel
+@{ ViewData["Title"] = "Universal Journal Analytics"; }
+
+<partial name="_StandardToolbar" model="Model.PageType" />
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-0">Universal Journal Analytics</h1>
+            <small class="text-muted">Live SQL aggregations pushed to PostgreSQL (no in-memory summing).</small>
+        </div>
+        <form method="get" class="d-flex gap-2">
+            <input name="FiscalYear" type="number" value="@Model.FiscalYear" class="form-control form-control-sm" style="width:100px" aria-label="Fiscal year" />
+            <button type="submit" class="btn btn-sm btn-primary">Load Year</button>
+        </form>
+    </div>
+
+    @if (Model.Summary != null)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">Journal Lines</small><h3 class="mb-0">@Model.Summary.JournalLines</h3></div></div></div>
+            <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">Distinct Documents</small><h3 class="mb-0">@Model.Summary.DistinctDocuments</h3></div></div></div>
+            <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">Total Debit / Credit</small><h5 class="mb-0">@Model.Summary.TotalDebit.ToString("N2") / @Model.Summary.TotalCredit.ToString("N2")</h5></div></div></div>
+            <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">Trial Balance Status</small><div><span class="badge @(Model.Summary.IsBalanced ? "bg-success" : "bg-danger") fs-6">@(Model.Summary.IsBalanced ? "Balanced" : "Out of Balance")</span></div></div></div></div>
+        </div>
+    }
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">Period Totals (@Model.FiscalYear)</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead><tr><th>Period</th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
+                        <tbody>
+                        @if (Model.PeriodTotals.Count == 0) { <tr><td colspan="3" class="text-muted text-center p-3">No postings for @Model.FiscalYear.</td></tr> }
+                        @foreach (var p in Model.PeriodTotals)
+                        {
+                            <tr><td>P@p.Period.ToString("D2")</td><td class="text-end">@p.Debit.ToString("N2")</td><td class="text-end">@p.Credit.ToString("N2")</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">Top 10 Accounts by Debit</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead><tr><th>Account</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Net</th></tr></thead>
+                        <tbody>
+                        @if (Model.TopAccounts.Count == 0) { <tr><td colspan="4" class="text-muted text-center p-3">No account balances yet.</td></tr> }
+                        @foreach (var a in Model.TopAccounts)
+                        {
+                            <tr><td><code>@a.AccountCode</code></td><td class="text-end">@a.Debit.ToString("N2")</td><td class="text-end">@a.Credit.ToString("N2")</td><td class="text-end">@a.Net.ToString("N2")</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

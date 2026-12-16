@@ -106,7 +106,18 @@ public static class Phase3EntityConfigurations
             b.Property(e => e.Code).HasMaxLength(64).IsRequired();
             b.Property(e => e.CreditLimit).HasPrecision(18, 2);
             b.Property(e => e.CurrentBalance).HasPrecision(18, 2);
-            b.HasIndex(e => e.Code).IsUnique();
+            b.HasIndex(e => new { e.TenantId, e.Code }).IsUnique();
+        });
+
+        modelBuilder.Entity<BusinessPartnerRole>(b =>
+        {
+            b.ToTable("business_partner_roles", "masterdata");
+            b.HasKey(e => e.Id);
+            b.HasIndex(e => new { e.TenantId, e.BusinessPartnerId, e.Role }).IsUnique();
+            b.HasOne(e => e.BusinessPartner)
+                .WithMany()
+                .HasForeignKey(e => e.BusinessPartnerId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<NumberingSeries>(b =>

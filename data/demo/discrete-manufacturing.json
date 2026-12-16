@@ -1,0 +1,12 @@
+{
+  "industry": "Discrete Manufacturing",
+  "version": "3.2.0",
+  "plants": [{ "code": "P100", "name": "CNC & Assembly Plant" }],
+  "materials": [
+    { "code": "RAW-AL-6061", "name": "Aluminum Billet 6061", "type": "RAW", "uom": "KG", "price": 4.25 },
+    { "code": "FG-PUMP-X1", "name": "Industrial Hydraulic Pump X1", "type": "FIN", "uom": "EA", "price": 485.00 }
+  ],
+  "boms": [
+    { "parent": "FG-PUMP-X1", "components": [{ "material": "RAW-AL-6061", "qty": 12.5 }] }
+  ]
+}

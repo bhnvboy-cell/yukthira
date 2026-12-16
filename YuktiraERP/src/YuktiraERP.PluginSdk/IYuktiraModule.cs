@@ -12,6 +12,15 @@ namespace YuktiraERP.PluginSdk;
 /// Defines lifecycle, DI registration, Minimal API endpoints, EF Core schema configuration,
 /// event subscriptions, and navigation routes.
 /// </summary>
+/// <remarks>
+/// Contract boundary (D-005):
+/// - <see cref="IYuktiraModule"/> is the FIRST-PARTY module contract: compiled into the
+///   host, discovered by <see cref="ModuleLoader"/>, ordered by dependency DAG.
+/// - <see cref="IYuktiraPlugin"/> (IYuktiraPlugin.cs) is the THIRD-PARTY extension contract:
+///   loaded at runtime from plugins/*.dll by PluginLoader, with hook interfaces
+///   (startup, menu, document, workflow, web module).
+/// Third-party code must implement IYuktiraPlugin, never IYuktiraModule.
+/// </remarks>
 public interface IYuktiraModule
 {
     string Id { get; }
@@ -60,6 +69,49 @@ public interface IEventBusRegistry
 
     Task PublishAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken = default)
         where TEvent : IDomainEvent;
+}
+
+/// <summary>
+/// Shared, process-wide catalog of event subscriptions that can seed a scoped <see cref="IEventBusRegistry"/>.
+/// </summary>
+public interface IEventSubscriptionCatalog
+{
+    void Subscribe<TEvent, THandler>()
+        where TEvent : IDomainEvent
+        where THandler : class, IDomainEventHandler<TEvent>;
+
+    IReadOnlyDictionary<Type, IReadOnlyList<Type>> Snapshot();
+}
+
+public class EventSubscriptionCatalog : IEventSubscriptionCatalog
+{
+    private readonly Dictionary<Type, List<Type>> _subscriptions = new();
+    private readonly object _gate = new();
+
+    public void Subscribe<TEvent, THandler>()
+        where TEvent : IDomainEvent
+        where THandler : class, IDomainEventHandler<TEvent>
+    {
+        lock (_gate)
+        {
+            if (!_subscriptions.TryGetValue(typeof(TEvent), out var handlers))
+            {
+                handlers = new List<Type>();
+                _subscriptions[typeof(TEvent)] = handlers;
+            }
+
+            if (!handlers.Contains(typeof(THandler)))
+                handlers.Add(typeof(THandler));
+        }
+    }
+
+    public IReadOnlyDictionary<Type, IReadOnlyList<Type>> Snapshot()
+    {
+        lock (_gate)
+        {
+            return _subscriptions.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<Type>)kv.Value.ToList());
+        }
+    }
 }
 
 /// <summary>

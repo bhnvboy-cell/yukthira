@@ -1,0 +1,134 @@
+version: '3.8'
+
+services:
+  postgres-primary:
+    image: postgres:18-alpine
+    container_name: yuktira-pg-primary
+    environment:
+      POSTGRES_DB: yuktira_erp
+      POSTGRES_USER: yuktira_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "max_wal_senders=5"
+      - "-c"
+      - "archive_mode=on"
+      - "-c"
+      - "archive_command=cp %p /var/lib/postgresql/wal_archive/%f"
+    volumes:
+      - pg_primary_data:/var/lib/postgresql/data
+      - pg_wal_archive:/var/lib/postgresql/wal_archive
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yuktira_admin -d yuktira_erp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  postgres-replica:
+    image: postgres:18-alpine
+    container_name: yuktira-pg-replica
+    environment:
+      PGUSER: replicator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    command: >
+      bash -c "until pg_isready -h postgres-primary -U yuktira_admin; do sleep 2; done;
+      if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+        PGPASSWORD=$POSTGRES_PASSWORD pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U yuktira_admin -Fp -Xs -P -R;
+      fi;
+      exec docker-entrypoint.sh postgres"
+    volumes:
+      - pg_replica_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: yuktira-pgbouncer
+    environment:
+      DATABASE_URL: "postgres://yuktira_admin:${POSTGRES_PASSWORD}@postgres-primary:5432/yuktira_erp"
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 500
+      DEFAULT_POOL_SIZE: 50
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: yuktira-redis-ha
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: scripts/Dockerfile.api
+    deploy:
+      replicas: 2
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__YuktiraDb: "Host=pgbouncer;Port=5432;Database=yuktira_erp;Username=yuktira_admin;Password=${POSTGRES_PASSWORD};Pooling=false"
+      Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET}
+      Encryption__Key: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY}
+      Redis__Connection: "redis:6379"
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:5000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: scripts/Dockerfile.web
+    deploy:
+      replicas: 2
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ApiBaseUrl: "http://nginx-lb:5000"
+      ConnectionStrings__YuktiraDb: "Host=pgbouncer;Port=5432;Database=yuktira_erp;Username=yuktira_admin;Password=${POSTGRES_PASSWORD};Pooling=false"
+      Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:5001/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  nginx-lb:
+    image: nginx:1.27-alpine
+    container_name: yuktira-lb
+    ports:
+      - "80:80"
+      - "5000:5000"
+    volumes:
+      - ./nginx-ha.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+      - web
+    restart: unless-stopped
+
+volumes:
+  pg_primary_data:
+  pg_replica_data:
+  pg_wal_archive:

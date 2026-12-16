@@ -436,7 +436,8 @@ public class SalesBillingServiceTests
     {
         using var db = CreateInMemoryDb();
         var mockPricing = new MockPricingEngine();
-        var service = new SalesBillingService(db, mockPricing);
+        var mockAcct = new MockAccountDeterminationService();
+        var service = new SalesBillingService(db, mockPricing, mockAcct, new UniversalJournalService(db));
 
         var result = await service.ReleaseBillingDocumentToFIAsync(Guid.NewGuid(), Guid.NewGuid());
 
@@ -464,7 +465,8 @@ public class SalesBillingServiceTests
         await db.SaveChangesAsync();
 
         var mockPricing = new MockPricingEngine();
-        var service = new SalesBillingService(db, mockPricing);
+        var mockAcct = new MockAccountDeterminationService();
+        var service = new SalesBillingService(db, mockPricing, mockAcct, new UniversalJournalService(db));
 
         var result = await service.ReleaseBillingDocumentToFIAsync(billingId, tenantId);
 
@@ -509,11 +511,12 @@ public class SalesBillingServiceTests
                 TotalFreightAmount = 200m,
                 TotalTaxAmount = 846m,
                 TotalNetAmount = 4700m,
-                TotalGrossAmount = 5546m
+                // Must equal base + freight + tax so the journal balances (Rule 4).
+                TotalGrossAmount = 6046m
             }
         };
-
-        var service = new SalesBillingService(db, mockPricing);
+        var mockAcct = new MockAccountDeterminationService();
+        var service = new SalesBillingService(db, mockPricing, mockAcct, new UniversalJournalService(db));
         var result = await service.ReleaseBillingDocumentToFIAsync(billingId, tenantId);
 
         Assert.True(result.Success);
@@ -522,11 +525,11 @@ public class SalesBillingServiceTests
         Assert.Equal(5000m, result.BaseAmount);
         Assert.Equal(200m, result.FreightAmount);
         Assert.Equal(846m, result.TotalTaxAmount);
-        Assert.Equal(5546m, result.TotalGrossAmount);
+        Assert.Equal(6046m, result.TotalGrossAmount);
         Assert.NotEmpty(result.JournalLines);
 
         var arLine = result.JournalLines.First(l => l.AccountCode == "1400");
-        Assert.Equal(5546m, arLine.DebitAmount);
+        Assert.Equal(6046m, arLine.DebitAmount);
 
         var revenueLine = result.JournalLines.First(l => l.AccountCode == "4000");
         Assert.Equal(5000m, revenueLine.CreditAmount);
@@ -545,10 +548,52 @@ public class SalesBillingServiceTests
         var arEntry = await db.AREntries
             .FirstOrDefaultAsync(a => a.DocumentNumber == result.FiDocumentNumber);
         Assert.NotNull(arEntry);
-        Assert.Equal(5546m, arEntry!.Amount);
+        Assert.Equal(6046m, arEntry!.Amount);
 
         var updatedBilling = await db.BillingDocuments.FindAsync(billingId);
         Assert.Equal("FI_Posted", updatedBilling!.Status);
+    }
+
+    [Fact]
+    public async Task ReleaseBillingDocument_UnbalancedJournal_Rejected_NoPosting()
+    {
+        using var db = CreateInMemoryDb();
+        var tenantId = Guid.NewGuid();
+        var billingId = Guid.NewGuid();
+
+        db.BillingDocuments.Add(new BillingDocumentEntity
+        {
+            Id = billingId,
+            TenantId = tenantId,
+            DocumentNumber = "VF-002",
+            Date = DateTime.UtcNow,
+            CustomerName = "Test Customer",
+            Amount = 1000m,
+            Status = "Unpaid"
+        });
+        await db.SaveChangesAsync();
+
+        var mockPricing = new MockPricingEngine
+        {
+            MockResult = new PricingResult
+            {
+                Success = true,
+                Currency = "INR",
+                TotalBaseAmount = 100m,
+                TotalGrossAmount = 999m, // deliberately not equal to credits
+                TotalTaxAmount = 0m,
+                TotalFreightAmount = 0m
+            }
+        };
+        var service = new SalesBillingService(db, mockPricing, new MockAccountDeterminationService(), new UniversalJournalService(db));
+
+        var result = await service.ReleaseBillingDocumentToFIAsync(billingId, tenantId);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, e => e.Contains("imbalance", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(await db.UniversalJournals.ToListAsync());
+        Assert.Empty(await db.AREntries.ToListAsync());
+        Assert.Equal("Unpaid", (await db.BillingDocuments.FindAsync(billingId))!.Status);
     }
 
     [Fact]
@@ -582,8 +627,8 @@ public class SalesBillingServiceTests
                 TotalGrossAmount = 1000m
             }
         };
-
-        var service = new SalesBillingService(db, mockPricing);
+        var mockAcct = new MockAccountDeterminationService();
+        var service = new SalesBillingService(db, mockPricing, mockAcct, new UniversalJournalService(db));
         var result = await service.ReleaseBillingDocumentToFIAsync(billingId, tenantId);
 
         Assert.True(result.Success);
@@ -625,7 +670,8 @@ public class SalesBillingServiceTests
         await db.SaveChangesAsync();
 
         var mockPricing = new MockPricingEngine();
-        var service = new SalesBillingService(db, mockPricing);
+        var mockAcct = new MockAccountDeterminationService();
+        var service = new SalesBillingService(db, mockPricing, mockAcct, new UniversalJournalService(db));
 
         var detail = await service.GetBillingDocumentDetailAsync(billingId, tenantId);
 
@@ -650,4 +696,13 @@ internal class MockPricingEngine : IPricingEngineService
 
     public Task<PricingConditionDto> CreateConditionAsync(Guid tenantId, PricingConditionDto condition)
         => Task.FromResult(condition);
+}
+
+internal class MockAccountDeterminationService : IAccountDeterminationService
+{
+    public Task<string> ResolveAccountAsync(Guid tenantId, string transactionKey, string valuationClass, string fallbackAccount)
+        => Task.FromResult(fallbackAccount);
+
+    public Task<AccountDeterminationRuleMatch?> ResolveAccountWithTraceAsync(Guid tenantId, string transactionKey, string valuationClass)
+        => Task.FromResult<AccountDeterminationRuleMatch?>(null);
 }

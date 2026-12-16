@@ -1,0 +1,17 @@
+groups:
+  - name: yuktira-erp-alerts
+    rules:
+      - alert: YuktiraHighErrorRate
+        expr: sum(rate(http_requests_received_total{code=~"5.."}[5m])) / sum(rate(http_requests_received_total[5m])) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "YuktiraERP 5xx error rate above 2%"
+      - alert: YuktiraHighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "YuktiraERP p95 latency above 500ms"

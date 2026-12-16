@@ -9,7 +9,7 @@
 
 ### 1.1 Architectural Assumptions
 1. **Target Runtime & Language**: .NET 10 LTS, C# 13/14, ASP.NET Core Minimal APIs for lightweight HTTP routing, Native AOT/ready-to-run friendliness, EF Core 10 for ORM.
-2. **Database Engine**: PostgreSQL 16+ utilizing dedicated per-module schemas (`identity`, `masterdata`, `inventory`, `planning`, `sales`, `procurement`, `finance`, `mes`, `tax`, `audit`, `outbox`) in a single or distributed database instance.
+2. **Database Engine**: PostgreSQL 18 utilizing dedicated per-module schemas (`identity`, `masterdata`, `inventory`, `planning`, `sales`, `procurement`, `finance`, `mes`, `tax`, `audit`, `outbox`) in a single or distributed database instance.
 3. **Write Isolation Invariant**: Zero cross-schema foreign keys or joins across bounded module contexts on the write path. Inter-module data reconciliation occurs strictly through domain events mediated by an transactional Outbox pattern and synchronous query contracts.
 4. **Read Models & Analytical Queries**: Cross-module reporting is served via PostgreSQL materialized views, read-optimized projection tables, and read-only database replicas.
 5. **Deployment & Operational Topology**: Local-first and self-hosted (Docker Compose, Kubernetes, Podman, or standalone Linux/Windows VMs). Zero mandatory cloud dependencies; fully operational in air-gapped manufacturing plants.
@@ -40,7 +40,7 @@
 
 ### 2.1 Target Solution Structure
 ```
-c:\my projects\yuktira3\
+<repo-root>\
 ├── YuktiraERP\
 │   ├── YuktiraERP.sln
 │   ├── Directory.Build.props

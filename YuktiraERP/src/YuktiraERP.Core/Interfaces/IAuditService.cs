@@ -19,6 +19,8 @@ public class AuditEntryDto
     public string? SessionId { get; set; }
     public bool IsSuspicious { get; set; }
     public string? Details { get; set; }
+    /// <summary>Optional role claims carried from the caller so role-scoped IFieldPolicy rules can be evaluated at the audit boundary.</summary>
+    public IReadOnlyList<string> ActorRoles { get; set; } = Array.Empty<string>();
 }
 
 public interface IAuditService

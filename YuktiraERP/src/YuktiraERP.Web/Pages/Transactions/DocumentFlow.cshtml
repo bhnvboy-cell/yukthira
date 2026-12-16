@@ -1,0 +1,106 @@
+@page
+@model YuktiraERP.Web.Pages.Transactions.DocumentFlowModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Document Flow";
+}
+<partial name="_StandardToolbar" model="Model.PageType" />
+
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h1 class="h4 mb-0">Document Flow</h1>
+        <form method="get" class="d-flex gap-2" role="search" aria-label="Select document">
+            <input class="form-control" name="type" value="@Model.Type" placeholder="Document type (e.g. InspectionLot)" aria-label="Document type" />
+            <input class="form-control" name="id" value="@(Model.Id == Guid.Empty ? "" : Model.Id.ToString())" placeholder="Document id (GUID)" aria-label="Document id" />
+            <button class="yk-btn yk-btn--primary" type="submit">Show flow</button>
+        </form>
+    </div>
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-info" role="status">@Model.Error</div>
+    }
+    else if (Model.Graph is not null)
+    {
+        <div class="card mb-3">
+            <div class="card-header">Object</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Document type</dt>
+                    <dd class="col-sm-9">@Model.Graph.Root.DocumentType</dd>
+                    <dt class="col-sm-3">Document id</dt>
+                    <dd class="col-sm-9"><code>@Model.Graph.Root.DocumentId</code></dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">Predecessors (upstream)</div>
+                    <ul class="list-group list-group-flush">
+                        @if (Model.Graph.Predecessors.Count == 0)
+                        {
+                            <li class="list-group-item text-muted">No predecessor documents.</li>
+                        }
+                        @foreach (var node in Model.Graph.Predecessors)
+                        {
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>@node.DocumentType</span>
+                                <a href="/Transactions/DocumentFlow?type=@node.DocumentType&id=@node.DocumentId"><code>@node.DocumentId</code></a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">Successors (downstream)</div>
+                    <ul class="list-group list-group-flush">
+                        @if (Model.Graph.Successors.Count == 0)
+                        {
+                            <li class="list-group-item text-muted">No successor documents.</li>
+                        }
+                        @foreach (var node in Model.Graph.Successors)
+                        {
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>@node.DocumentType</span>
+                                <a href="/Transactions/DocumentFlow?type=@node.DocumentType&id=@node.DocumentId"><code>@node.DocumentId</code></a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">Change History &amp; Audit Trail</div>
+            <div class="card-body p-0">
+                @if (Model.History.Count == 0)
+                {
+                    <p class="text-muted p-3 mb-0">No audit history entries recorded for this document.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead><tr><th>Timestamp (UTC)</th><th>User</th><th>Action</th><th>Module</th><th>Description</th></tr></thead>
+                            <tbody>
+                            @foreach (var h in Model.History)
+                            {
+                                <tr>
+                                    <td>@h.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                    <td><code>@h.UserName</code></td>
+                                    <td><span class="badge bg-secondary">@h.ActionType</span></td>
+                                    <td>@h.Module</td>
+                                    <td>@h.Description</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,29 @@
+{
+  "profile": "stage",
+  "description": "Mid-scale staging profile (16 vCPU / 64 GiB comparison) for bottleneck regression testing.",
+  "duration": "15m",
+  "rampUp": "5m",
+  "arrivalRateRps": 350,
+  "maxVUs": 400,
+  "tenantCount": 100,
+  "activeTenants": 20,
+  "dataset": {
+    "materials": 250000,
+    "stockMovements": 1000000,
+    "journalLines": 5000000,
+    "openOrders": 50000,
+    "suppliers": 25000
+  },
+  "mixPercent": {
+    "readSearch": 35,
+    "inventoryReceiptIssue": 20,
+    "orderLifecycle": 20,
+    "procurementLifecycle": 15,
+    "balancedJournalPost": 10
+  },
+  "thresholds": {
+    "httpReqFailedRate": 0.01,
+    "p95Ms": 500,
+    "p99Ms": 1200
+  }
+}

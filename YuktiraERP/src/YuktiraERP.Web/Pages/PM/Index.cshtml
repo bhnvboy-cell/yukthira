@@ -1,444 +1,179 @@
 @page
 @model YuktiraERP.Web.Pages.PM.IndexModel
-@using YuktiraERP.Infrastructure.Data.Entities
-@{ ViewData["Title"] = "Plant Maintenance"; }
-<div class="module-root" data-module-root="pm">
-    <div class="module-header">
-        <div class="module-header-left">
-            <h2><svg class="bi bi-tools me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-tools"></use></svg>Plant Maintenance</h2>
-            <span class="module-badge">PM</span>
-        </div>
-        <div class="module-header-right">
-            <a asp-page="/PM/Equipment/Create" class="btn btn-primary module-action-btn" data-action-tab="equipment"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg> Create Equipment</a>
-            <a asp-page="/PM/Location/Create" class="btn btn-primary module-action-btn" data-action-tab="locations" style="display:none"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg> Create Location</a>
-            <a asp-page="/PM/Notification/Create" class="btn btn-primary module-action-btn" data-action-tab="notifications" style="display:none"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg> Create Notification</a>
-            <a asp-page="/PM/Order/Create" class="btn btn-primary module-action-btn" data-action-tab="orders" style="display:none"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg> Create Order</a>
-            <a asp-page="/PM/Plan/Create" class="btn btn-primary module-action-btn" data-action-tab="plans" style="display:none"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg> Create Plan</a>
-            <a asp-page="/PM/Spares/Create" class="btn btn-primary module-action-btn" data-action-tab="spares" style="display:none"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg> Issue Spares</a>
-        </div>
-    </div>
+@using YuktiraERP.Web.ViewModels
+@{
+    ViewData["Title"] = "Plant Maintenance";
 
-    <div class="module-kpi-grid">
-        <div class="module-kpi-card">
-            <div class="module-kpi-icon blue"><svg class="bi bi-gear" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-gear"></use></svg></div>
-            <div class="module-kpi-info">
-                <div class="module-kpi-value">@Model.ActiveEquipmentCount</div>
-                <div class="module-kpi-label">Active Equipment Assets</div>
-            </div>
-        </div>
-        <div class="module-kpi-card">
-            <div class="module-kpi-icon amber"><svg class="bi bi-clipboard-check" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clipboard-check"></use></svg></div>
-            <div class="module-kpi-info">
-                <div class="module-kpi-value">@Model.OpenOrdersCount</div>
-                <div class="module-kpi-label">Open Maintenance Orders</div>
-            </div>
-        </div>
-        <div class="module-kpi-card">
-            <div class="module-kpi-icon red"><svg class="bi bi-exclamation-triangle" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-exclamation-triangle"></use></svg></div>
-            <div class="module-kpi-info">
-                <div class="module-kpi-value">@Model.OverduePlansCount</div>
-                <div class="module-kpi-label">Overdue Preventive Plans</div>
-            </div>
-        </div>
-        <div class="module-kpi-card">
-            <div class="module-kpi-icon orange"><svg class="bi bi-clock-history" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clock-history"></use></svg></div>
-            <div class="module-kpi-info">
-                <div class="module-kpi-value">@Model.BreakdownHours</div>
-                <div class="module-kpi-label">Breakdown Downtime (hrs)</div>
-            </div>
-        </div>
-        <div class="module-kpi-card">
-            <div class="module-kpi-icon teal"><svg class="bi bi-box-seam" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-box-seam"></use></svg></div>
-            <div class="module-kpi-info">
-                <div class="module-kpi-value">@String.Format("{0:N0}", Model.SparesValue)</div>
-                <div class="module-kpi-label">Spares Consumption Value</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="module-tabs" id="pmTabs">
-        <button type="button" class="module-tab active" data-tab="equipment"><svg class="bi bi-gear" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-gear"></use></svg> Equipment Master <span class="tab-count">@Model.Equipments.Count</span></button>
-        <button type="button" class="module-tab" data-tab="locations"><svg class="bi bi-geo-alt" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-geo-alt"></use></svg> Functional Locations <span class="tab-count">@Model.Locations.Count</span></button>
-        <button type="button" class="module-tab" data-tab="notifications"><svg class="bi bi-bell" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-bell"></use></svg> Notifications <span class="tab-count">@Model.Notifications.Count</span></button>
-        <button type="button" class="module-tab" data-tab="orders"><svg class="bi bi-clipboard-check" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clipboard-check"></use></svg> Maintenance Orders <span class="tab-count">@Model.Orders.Count</span></button>
-        <button type="button" class="module-tab" data-tab="plans"><svg class="bi bi-calendar-check" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-calendar-check"></use></svg> Maintenance Plans <span class="tab-count">@Model.Plans.Count</span></button>
-        <button type="button" class="module-tab" data-tab="spares"><svg class="bi bi-box-seam" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-box-seam"></use></svg> Spares & Parts <span class="tab-count">@Model.Spares.Count</span></button>
-    </div>
-
-    <!-- ═══ TAB: Equipment Master ═══ -->
-    <div class="module-tab-panel active" data-panel="equipment">
-        <div class="sheet-view-container">
-            <div class="sheet-toolbar">
-                <div class="sheet-toolbar-left">
-                    <div class="sheet-search"><svg class="bi bi-search" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-search"></use></svg><input type="text" placeholder="Search equipment..." class="sheet-search-input" /></div>
-                </div>
-                <div class="sheet-toolbar-right"><span class="sheet-selected-count"></span></div>
-            </div>
-            <div class="sheet-table-wrap">
-                <table class="sheet-table">
-                    <thead>
-                        <tr>
-                            <th class="chk-col"><input type="checkbox" class="form-check-input select-all" /></th>
-                            <th>Asset #</th>
-                            <th>Equipment Name</th>
-                            <th>Category</th>
-                            <th>Functional Location</th>
-                            <th>Plant</th>
-                            <th>Work Center</th>
-                            <th>Status</th>
-                            <th class="actions-col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Equipments.Any())
-                        {
-                            @foreach (var e in Model.Equipments)
-                            {
-                                <tr>
-                                    <td class="chk-col"><input type="checkbox" class="form-check-input row-check" /></td>
-                                    <td><strong>@e.EquipmentCode</strong></td>
-                                    <td>@e.Name</td>
-                                    <td><span class="status-badge @(e.Category=="M"?"info":e.Category=="P"?"warning":"success")">@e.Category</span></td>
-                                    <td>@e.FunctionalLocationCode</td>
-                                    <td>@e.Plant</td>
-                                    <td>@e.WorkCenter</td>
-                                    <td><span class="status-badge @(e.Status=="Operational"?"success":e.Status=="Under Maintenance"?"warning":"danger")">@e.Status</span></td>
-                                    <td class="actions-col">
-                                        <div class="action-btns">
-                                            <a asp-page="/PM/Equipment/Display" asp-route-id="@e.Id" class="action-btn view" title="View"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="9" class="sheet-empty"><svg class="bi bi-gear" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-gear"></use></svg><div>No equipment found</div></td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="sheet-pagination">
-                <div class="sheet-pagination-info">Showing @Model.Equipments.Count equipment</div>
-                <div class="sheet-pagination-controls"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ TAB: Functional Locations ═══ -->
-    <div class="module-tab-panel" data-panel="locations" style="display:none">
-        <div class="sheet-view-container">
-            <div class="sheet-toolbar">
-                <div class="sheet-toolbar-left">
-                    <div class="sheet-search"><svg class="bi bi-search" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-search"></use></svg><input type="text" placeholder="Search locations..." class="sheet-search-input" /></div>
-                </div>
-                <div class="sheet-toolbar-right"><span class="sheet-selected-count"></span></div>
-            </div>
-            <div class="sheet-table-wrap">
-                <table class="sheet-table">
-                    <thead>
-                        <tr>
-                            <th class="chk-col"><input type="checkbox" class="form-check-input select-all" /></th>
-                            <th>Location Code</th>
-                            <th>Name</th>
-                            <th>Type</th>
-                            <th>Parent Location</th>
-                            <th>Plant</th>
-                            <th>Cost Center</th>
-                            <th>Planner Group</th>
-                            <th>Status</th>
-                            <th class="actions-col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Locations.Any())
-                        {
-                            @foreach (var l in Model.Locations)
-                            {
-                                <tr>
-                                    <td class="chk-col"><input type="checkbox" class="form-check-input row-check" /></td>
-                                    <td><strong>@l.LocationCode</strong></td>
-                                    <td>@l.Name</td>
-                                    <td><span class="status-badge info">@l.LocationType</span></td>
-                                    <td>@l.ParentLocationCode</td>
-                                    <td>@l.Plant</td>
-                                    <td>@l.CostCenter</td>
-                                    <td>@l.MaintPlannerGroup</td>
-                                    <td><span class="status-badge @(l.Status=="Active"?"success":"warning")">@l.Status</span></td>
-                                    <td class="actions-col">
-                                        <div class="action-btns">
-                                            <a href="javascript:void(0)" class="action-btn view" title="View"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="10" class="sheet-empty"><svg class="bi bi-geo-alt" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-geo-alt"></use></svg><div>No functional locations found</div></td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="sheet-pagination">
-                <div class="sheet-pagination-info">Showing @Model.Locations.Count locations</div>
-                <div class="sheet-pagination-controls"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ TAB: Notifications ═══ -->
-    <div class="module-tab-panel" data-panel="notifications" style="display:none">
-        <div class="sheet-view-container">
-            <div class="sheet-toolbar">
-                <div class="sheet-toolbar-left">
-                    <div class="sheet-search"><svg class="bi bi-search" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-search"></use></svg><input type="text" placeholder="Search notifications..." class="sheet-search-input" /></div>
-                </div>
-                <div class="sheet-toolbar-right"><span class="sheet-selected-count"></span></div>
-            </div>
-            <div class="sheet-table-wrap">
-                <table class="sheet-table">
-                    <thead>
-                        <tr>
-                            <th class="chk-col"><input type="checkbox" class="form-check-input select-all" /></th>
-                            <th>Notification #</th>
-                            <th>Type</th>
-                            <th>Equipment</th>
-                            <th>Fault Code</th>
-                            <th>Breakdown</th>
-                            <th>Priority</th>
-                            <th>Reported By</th>
-                            <th>Status</th>
-                            <th class="actions-col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Notifications.Any())
-                        {
-                            @foreach (var n in Model.Notifications)
-                            {
-                                <tr>
-                                    <td class="chk-col"><input type="checkbox" class="form-check-input row-check" /></td>
-                                    <td><strong>@n.NotificationNumber</strong></td>
-                                    <td><span class="status-badge info">@n.NotificationType</span></td>
-                                    <td>@n.EquipmentCode</td>
-                                    <td>@n.FaultCode</td>
-                                    <td><span class="status-badge @(n.BreakdownFlag?"danger":"success")">@(n.BreakdownFlag?"Yes":"No")</span></td>
-                                    <td><span class="status-badge @(n.Priority=="High"||n.Priority=="Critical"?"danger":n.Priority=="Medium"?"warning":"info")">@n.Priority</span></td>
-                                    <td>@n.ReportedBy</td>
-                                    <td><span class="status-badge @(n.Status=="NEW"?"info":n.Status=="IN_PROGRESS"?"warning":n.Status=="COMPLETED"?"success":"info")">@n.Status</span></td>
-                                    <td class="actions-col">
-                                        <div class="action-btns">
-                                            <a href="javascript:void(0)" class="action-btn view" title="View"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="10" class="sheet-empty"><svg class="bi bi-bell" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-bell"></use></svg><div>No notifications found</div></td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="sheet-pagination">
-                <div class="sheet-pagination-info">Showing @Model.Notifications.Count notifications</div>
-                <div class="sheet-pagination-controls"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ TAB: Maintenance Orders ═══ -->
-    <div class="module-tab-panel" data-panel="orders" style="display:none">
-        <div class="sheet-view-container">
-            <div class="sheet-toolbar">
-                <div class="sheet-toolbar-left">
-                    <div class="sheet-search"><svg class="bi bi-search" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-search"></use></svg><input type="text" placeholder="Search orders..." class="sheet-search-input" /></div>
-                </div>
-                <div class="sheet-toolbar-right"><span class="sheet-selected-count"></span></div>
-            </div>
-            <div class="sheet-table-wrap">
-                <table class="sheet-table">
-                    <thead>
-                        <tr>
-                            <th class="chk-col"><input type="checkbox" class="form-check-input select-all" /></th>
-                            <th>Order #</th>
-                            <th>Order Type</th>
-                            <th>Equipment</th>
-                            <th>Functional Location</th>
-                            <th>Priority</th>
-                            <th>Work Center</th>
-                            <th>Scheduled Date</th>
-                            <th>Status</th>
-                            <th class="actions-col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Orders.Any())
-                        {
-                            @foreach (var o in Model.Orders)
-                            {
-                                <tr>
-                                    <td class="chk-col"><input type="checkbox" class="form-check-input row-check" /></td>
-                                    <td><strong>@o.OrderNumber</strong></td>
-                                    <td><span class="status-badge @(o.OrderType=="PM01"?"danger":"info")">@o.OrderType</span></td>
-                                    <td>@o.EquipmentCode</td>
-                                    <td>@o.FunctionalLocationCode</td>
-                                    <td><span class="status-badge @(o.Priority=="High"||o.Priority=="Critical"?"danger":o.Priority=="Medium"?"warning":"info")">@o.Priority</span></td>
-                                    <td>@o.WorkCenter</td>
-                                    <td>@o.ScheduledStartDate.ToString("dd MMM yyyy")</td>
-                                    <td><span class="status-badge @(o.Status=="Created"?"info":o.Status=="Released"?"warning":o.Status=="Confirmed"?"success":o.Status=="TECO Closed"?"purple":"danger")">@o.Status</span></td>
-                                    <td class="actions-col">
-                                        <div class="action-btns">
-                                            <a asp-page="/PM/Order/Display" asp-route-id="@o.Id" class="action-btn view" title="View"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="10" class="sheet-empty"><svg class="bi bi-clipboard-check" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clipboard-check"></use></svg><div>No maintenance orders found</div></td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="sheet-pagination">
-                <div class="sheet-pagination-info">Showing @Model.Orders.Count orders</div>
-                <div class="sheet-pagination-controls"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ TAB: Maintenance Plans ═══ -->
-    <div class="module-tab-panel" data-panel="plans" style="display:none">
-        <div class="sheet-view-container">
-            <div class="sheet-toolbar">
-                <div class="sheet-toolbar-left">
-                    <div class="sheet-search"><svg class="bi bi-search" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-search"></use></svg><input type="text" placeholder="Search plans..." class="sheet-search-input" /></div>
-                </div>
-                <div class="sheet-toolbar-right"><span class="sheet-selected-count"></span></div>
-            </div>
-            <div class="sheet-table-wrap">
-                <table class="sheet-table">
-                    <thead>
-                        <tr>
-                            <th class="chk-col"><input type="checkbox" class="form-check-input select-all" /></th>
-                            <th>Plan #</th>
-                            <th>Name</th>
-                            <th>Equipment</th>
-                            <th>Category</th>
-                            <th>Frequency</th>
-                            <th>Work Center</th>
-                            <th>Next Due</th>
-                            <th>Status</th>
-                            <th class="actions-col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Plans.Any())
-                        {
-                            @foreach (var p in Model.Plans)
-                            {
-                                <tr>
-                                    <td class="chk-col"><input type="checkbox" class="form-check-input row-check" /></td>
-                                    <td><strong>@p.PlanCode</strong></td>
-                                    <td>@p.Name</td>
-                                    <td>@p.EquipmentCode</td>
-                                    <td><span class="status-badge info">@p.PlanCategory</span></td>
-                                    <td>@p.Frequency</td>
-                                    <td>@p.WorkCenter</td>
-                                    <td>@(p.NextDueDate?.ToString("dd MMM yyyy") ?? "--")</td>
-                                    <td><span class="status-badge @(p.Status=="Active"?"success":"warning")">@p.Status</span></td>
-                                    <td class="actions-col">
-                                        <div class="action-btns">
-                                            <a asp-page="/PM/Plan/Display" asp-route-id="@p.Id" class="action-btn view" title="View"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="10" class="sheet-empty"><svg class="bi bi-calendar-check" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-calendar-check"></use></svg><div>No maintenance plans found</div></td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="sheet-pagination">
-                <div class="sheet-pagination-info">Showing @Model.Plans.Count plans</div>
-                <div class="sheet-pagination-controls"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ TAB: Spares & Parts ═══ -->
-    <div class="module-tab-panel" data-panel="spares" style="display:none">
-        <div class="sheet-view-container">
-            <div class="sheet-toolbar">
-                <div class="sheet-toolbar-left">
-                    <div class="sheet-search"><svg class="bi bi-search" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-search"></use></svg><input type="text" placeholder="Search spares..." class="sheet-search-input" /></div>
-                </div>
-                <div class="sheet-toolbar-right"><span class="sheet-selected-count"></span></div>
-            </div>
-            <div class="sheet-table-wrap">
-                <table class="sheet-table">
-                    <thead>
-                        <tr>
-                            <th class="chk-col"><input type="checkbox" class="form-check-input select-all" /></th>
-                            <th>Material Code</th>
-                            <th>Material Name</th>
-                            <th>Equipment</th>
-                            <th>Order #</th>
-                            <th>Required Qty</th>
-                            <th>Issued Qty</th>
-                            <th>Unit Price</th>
-                            <th>Status</th>
-                            <th class="actions-col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Spares.Any())
-                        {
-                            @foreach (var s in Model.Spares)
-                            {
-                                <tr>
-                                    <td class="chk-col"><input type="checkbox" class="form-check-input row-check" /></td>
-                                    <td><strong>@s.MaterialCode</strong></td>
-                                    <td>@s.MaterialName</td>
-                                    <td>@s.EquipmentCode</td>
-                                    <td>@s.OrderNumber</td>
-                                    <td>@s.RequiredQuantity @s.UOM</td>
-                                    <td>@s.IssuedQuantity @s.UOM</td>
-                                    <td>@String.Format("{0:C2}", s.UnitPrice)</td>
-                                    <td><span class="status-badge @(s.Status=="Reserved"?"info":s.Status=="Issued"?"success":"warning")">@s.Status</span></td>
-                                    <td class="actions-col">
-                                        <div class="action-btns">
-                                            <a href="javascript:void(0)" class="action-btn view" title="View"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="10" class="sheet-empty"><svg class="bi bi-box-seam" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-box-seam"></use></svg><div>No spares or parts found</div></td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="sheet-pagination">
-                <div class="sheet-pagination-info">Showing @Model.Spares.Count spares</div>
-                <div class="sheet-pagination-controls"></div>
-            </div>
-        </div>
-    </div>
-</div>
+    var vm = new ModuleLayoutViewModel
+    {
+        ModuleTitle = "Plant Maintenance",
+        ModuleCode = "PM",
+        Kpis = new List<KpiCard>
+        {
+            new() { Label = "Active Equipment", Value = Model.ActiveEquipmentCount.ToString(), Subtext = $"of {Model.Equipments.Count} assets", Type = "blue" },
+            new() { Label = "Open Work Orders", Value = Model.OpenOrdersCount.ToString(), Subtext = $"of {Model.Orders.Count} total", Type = "amber" },
+            new() { Label = "Overdue PM Plans", Value = Model.OverduePlansCount.ToString(), Subtext = $"{Model.Plans.Count} total plans", Type = "red" },
+            new() { Label = "Breakdown Hours", Value = $"{Model.BreakdownHours}h", Subtext = $"{Model.Notifications.Count} notifications", Type = "purple" },
+            new() { Label = "Spares Value", Value = $"${Model.SparesValue:N0}", Subtext = $"{Model.Spares.Count} spare items", Type = "green" }
+        },
+        Tabs = new List<TabItem>
+        {
+            new() { Key = "equipment", Label = "Equipment", Count = Model.Equipments.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Equipment", Href = "/PM/Equipment/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "locations", Label = "Functional Locations", Count = Model.Locations.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Location", Href = "/PM/Location/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "notifications", Label = "Notifications", Count = Model.Notifications.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Notification", Href = "/PM/Notification/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "orders", Label = "Work Orders", Count = Model.Orders.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Work Order", Href = "/PM/Order/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "plans", Label = "Maintenance Plans", Count = Model.Plans.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Plan", Href = "/PM/Plan/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "spares", Label = "Spare Parts", Count = Model.Spares.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Spare Part", Href = "/PM/Spares/Create", Icon = "bi-plus-lg" } }
+        },
+        ActiveTab = "equipment",
+        GridTabs = new List<GridTab>
+        {
+            new()
+            {
+                Key = "equipment",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Equipment #", Align = "left" },
+                    new() { Key = "name", Label = "Name", Align = "left" },
+                    new() { Key = "category", Label = "Category", Align = "left" },
+                    new() { Key = "manufacturer", Label = "Manufacturer", Align = "left" },
+                    new() { Key = "serial", Label = "Serial #", Align = "left" }
+                },
+                Rows = Model.Equipments.Select(e => new Dictionary<string, string?>
+                {
+                    ["id"] = e.Id.ToString(),
+                    ["code"] = e.EquipmentCode,
+                    ["name"] = e.Name,
+                    ["category"] = e.Category,
+                    ["manufacturer"] = e.Manufacturer,
+                    ["serial"] = e.SerialNumber
+                }).ToList(),
+                ViewHref = r => $"/PM/Equipment/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "locations",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Location Code", Align = "left" },
+                    new() { Key = "name", Label = "Name", Align = "left" },
+                    new() { Key = "type", Label = "Type", Align = "left" },
+                    new() { Key = "plant", Label = "Plant", Align = "center" },
+                    new() { Key = "costCenter", Label = "Cost Center", Align = "left" }
+                },
+                Rows = Model.Locations.Select(l => new Dictionary<string, string?>
+                {
+                    ["id"] = l.Id.ToString(),
+                    ["code"] = l.LocationCode,
+                    ["name"] = l.Name,
+                    ["type"] = l.LocationType,
+                    ["plant"] = l.Plant,
+                    ["costCenter"] = l.CostCenter
+                }).ToList()
+            },
+            new()
+            {
+                Key = "notifications",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "number", Label = "Notification #", Align = "left" },
+                    new() { Key = "type", Label = "Type", Align = "center" },
+                    new() { Key = "equipment", Label = "Equipment", Align = "left" },
+                    new() { Key = "fault", Label = "Fault Code", Align = "left" },
+                    new() { Key = "breakdown", Label = "Breakdown", Type = "status", Align = "center" }
+                },
+                Rows = Model.Notifications.Select(n => new Dictionary<string, string?>
+                {
+                    ["id"] = n.Id.ToString(),
+                    ["number"] = n.NotificationNumber,
+                    ["type"] = n.NotificationType,
+                    ["equipment"] = n.EquipmentCode,
+                    ["fault"] = n.FaultCode,
+                    ["breakdown"] = n.BreakdownFlag ? "Breakdown" : "Normal"
+                }).ToList()
+            },
+            new()
+            {
+                Key = "orders",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "number", Label = "Order #", Align = "left" },
+                    new() { Key = "type", Label = "Type", Align = "center" },
+                    new() { Key = "equipment", Label = "Equipment", Align = "left" },
+                    new() { Key = "desc", Label = "Description", Align = "left" },
+                    new() { Key = "priority", Label = "Priority", Type = "status", Align = "center" }
+                },
+                Rows = Model.Orders.Select(o => new Dictionary<string, string?>
+                {
+                    ["id"] = o.Id.ToString(),
+                    ["number"] = o.OrderNumber,
+                    ["type"] = o.OrderType,
+                    ["equipment"] = o.EquipmentCode,
+                    ["desc"] = o.Description,
+                    ["priority"] = o.Priority
+                }).ToList(),
+                EditHref = r => $"/PM/Order/Edit?id={r["id"]}",
+                ViewHref = r => $"/PM/Order/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "plans",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Plan Code", Align = "left" },
+                    new() { Key = "name", Label = "Plan Name", Align = "left" },
+                    new() { Key = "equipment", Label = "Equipment", Align = "left" },
+                    new() { Key = "category", Label = "Category", Align = "left" },
+                    new() { Key = "frequency", Label = "Frequency", Align = "center" }
+                },
+                Rows = Model.Plans.Select(p => new Dictionary<string, string?>
+                {
+                    ["id"] = p.Id.ToString(),
+                    ["code"] = p.PlanCode,
+                    ["name"] = p.Name,
+                    ["equipment"] = p.EquipmentCode,
+                    ["category"] = p.PlanCategory,
+                    ["frequency"] = p.Frequency
+                }).ToList(),
+                EditHref = r => $"/PM/Plan/Edit?id={r["id"]}",
+                ViewHref = r => $"/PM/Plan/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "spares",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Material Code", Align = "left" },
+                    new() { Key = "name", Label = "Spare Name", Align = "left" },
+                    new() { Key = "equipment", Label = "Equipment", Align = "left" },
+                    new() { Key = "req", Label = "Required", Align = "right" },
+                    new() { Key = "issued", Label = "Issued", Align = "right" }
+                },
+                Rows = Model.Spares.Select(s => new Dictionary<string, string?>
+                {
+                    ["id"] = s.Id.ToString(),
+                    ["code"] = s.MaterialCode,
+                    ["name"] = s.MaterialName,
+                    ["equipment"] = s.EquipmentCode,
+                    ["req"] = s.RequiredQuantity.ToString("N1"),
+                    ["issued"] = s.IssuedQuantity.ToString("N1")
+                }).ToList()
+            }
+        }
+    };
+}
 
 @section Styles {
     <link rel="stylesheet" href="~/css/module-layout.css" asp-append-version="true" />
 }
+
+<partial name="_ModuleLayout" model="vm" />
 
 @section Scripts {
     <script src="~/js/module-layout.js" asp-append-version="true"></script>

@@ -1,0 +1,54 @@
+@page
+@model YuktiraERP.Web.Pages.Admin.TransportWorkbenchModel
+@{ ViewData["Title"] = "Configuration Transport Workbench"; }
+
+<partial name="_StandardToolbar" model="Model.PageType" />
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-0">Configuration Transport Workbench</h1>
+            <small class="text-muted">Export HMAC-signed configuration packages (Number Ranges, Account Rules, Custom Fields) across DEV → QA → PROD.</small>
+        </div>
+        <a asp-page="/Admin/CustomFields" class="btn btn-sm btn-outline-secondary">Custom Fields</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message)) { <div class="alert alert-success" role="status">@Model.Message</div> }
+
+    <form method="post" asp-page-handler="Export" class="card mb-4">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label" for="Version">Version</label><input id="Version" asp-for="Version" class="form-control form-control-sm" required /></div>
+            <div class="col-md-2">
+                <label class="form-label" for="SourceEnv">Source</label>
+                <select id="SourceEnv" asp-for="SourceEnvironment" class="form-select form-select-sm"><option>DEV</option><option>QA</option></select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="TargetEnv">Target</label>
+                <select id="TargetEnv" asp-for="TargetEnvironment" class="form-select form-select-sm"><option>QA</option><option>PROD</option></select>
+            </div>
+            <div class="col-md-3"><button type="submit" class="btn btn-sm btn-primary">Export Signed Package</button></div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="card-header">Transport Packages (@Model.Packages.Count)</div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Package</th><th>Version</th><th>Route</th><th>Status</th><th>HMAC Signature</th><th>Created (UTC)</th></tr></thead>
+                <tbody>
+                @if (Model.Packages.Count == 0) { <tr><td colspan="6" class="text-muted text-center p-3">No transport packages exported yet.</td></tr> }
+                @foreach (var p in Model.Packages)
+                {
+                    <tr>
+                        <td><code>@p.PackageNumber</code></td><td>@p.Version</td>
+                        <td>@p.SourceEnvironment → @p.TargetEnvironment</td>
+                        <td><span class="badge bg-info text-dark">@p.Status</span></td>
+                        <td><code>@(p.Signature.Length > 16 ? p.Signature[..16] + "…" : p.Signature)</code></td>
+                        <td>@p.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

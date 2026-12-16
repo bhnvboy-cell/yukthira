@@ -1,0 +1,94 @@
+@page
+@model YuktiraERP.Web.Pages.Approval.DelegationsModel
+@using YuktiraERP.Core.Domain.UI
+@{ ViewData["Title"] = "Approval Substitutes & Delegations"; }
+<partial name="_StandardToolbar" model="TCodePageType.Worklist" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Approval Substitutes &amp; Delegations</h2>
+    <a asp-page="/Approval/Pending" class="btn btn-sm btn-outline-secondary">Back to Pending Approvals</a>
+</div>
+<p class="text-muted">Configure out-of-office substitute approvers for a date range (globally or per module). Active substitutes automatically resolve as the next approver.</p>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="status">@Model.Message</div>
+}
+
+<div class="card mb-4"><div class="card-body">
+    <h5 class="mb-3">Add Substitute Approver</h5>
+    <form method="post" asp-page-handler="Create" class="row g-2 align-items-end">
+        @if (Model.IsAdmin)
+        {
+            <div class="col-md-3">
+                <label class="form-label" for="DelegatorId">Delegator (blank = self)</label>
+                <select id="DelegatorId" asp-for="DelegatorId" class="form-select form-select-sm">
+                    <option value="">Self</option>
+                    @foreach (var u in Model.ActiveUsers) { <option value="@u.Id">@u.UserId (@u.Role)</option> }
+                </select>
+            </div>
+        }
+        <div class="col-md-3">
+            <label class="form-label" for="SubstituteId">Substitute Approver</label>
+            <select id="SubstituteId" asp-for="SubstituteId" class="form-select form-select-sm" required>
+                <option value="">Select user...</option>
+                @foreach (var u in Model.ActiveUsers) { <option value="@u.Id">@u.UserId (@u.Role)</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="Module">Module</label>
+            <select id="Module" asp-for="Module" class="form-select form-select-sm">
+                <option value="">All modules</option>
+                @foreach (var m in Model.Modules) { <option value="@m">@m</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="ValidFrom">Valid From</label>
+            <input id="ValidFrom" asp-for="ValidFrom" type="date" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="ValidTo">Valid To</label>
+            <input id="ValidTo" asp-for="ValidTo" type="date" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="Reason">Reason</label>
+            <input id="Reason" asp-for="Reason" class="form-control form-control-sm" placeholder="e.g. Annual leave" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Assign Substitute</button>
+        </div>
+    </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+    <h5>Active Delegations</h5>
+    @if (Model.ActiveDelegations.Count == 0)
+    {
+        <p class="text-muted mb-0">No active delegations.</p>
+    }
+    else
+    {
+        <table class="table table-sm table-hover">
+            <thead><tr><th>Delegator</th><th>Substitute</th><th>Module</th><th>Valid From (UTC)</th><th>Valid To (UTC)</th><th>Reason</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.ActiveDelegations)
+            {
+                <tr>
+                    <td>@(Model.UserNames.TryGetValue(d.DelegatorId, out var dn) ? dn : d.DelegatorId.ToString())</td>
+                    <td>@(Model.UserNames.TryGetValue(d.SubstituteId, out var sn) ? sn : d.SubstituteId.ToString())</td>
+                    <td>@(string.IsNullOrEmpty(d.Module) ? "All" : d.Module)</td>
+                    <td>@d.ValidFromUtc.ToString("yyyy-MM-dd")</td>
+                    <td>@d.ValidToUtc.ToString("yyyy-MM-dd")</td>
+                    <td>@d.Reason</td>
+                    <td>
+                        <form method="post" asp-page-handler="Revoke" class="d-inline">
+                            <input type="hidden" name="id" value="@d.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div></div>

@@ -230,41 +230,52 @@ public class InspectionResultService : IInspectionResultService
             if (existingBalance != null)
             {
                 quantityToMove = Math.Min(existingBalance.Quantity, decimal.TryParse(lot.Quantity, out var qty) ? qty : 0);
-                existingBalance.Quantity -= quantityToMove;
-                existingBalance.TotalValue = existingBalance.Quantity * existingBalance.UnitPrice;
-                existingBalance.UpdatedAt = DateTime.UtcNow;
-                _db.StockBalances.Update(existingBalance);
             }
 
-            var reversedBalance = await _db.StockBalances.FirstOrDefaultAsync(s =>
-                s.TenantId == tenantId &&
-                s.MaterialCode == lot.MaterialCode &&
-                s.BatchNumber == lot.BatchNumber &&
-                s.StockType == reversedStockType);
+            if (quantityToMove > 0)
+            {
+                // D1/H3: post UD reversal transfer through the canonical append-only stock ledger instead of mutating StockBalances directly.
+                var ledger = new StockLedgerService(_db);
+                var docNo = $"UDREV-{lot.LotNumber}";
+                var unitPrice = existingBalance?.UnitPrice ?? 0m;
 
-            if (reversedBalance != null)
-            {
-                reversedBalance.Quantity += quantityToMove;
-                reversedBalance.TotalValue = reversedBalance.Quantity * reversedBalance.UnitPrice;
-                reversedBalance.UpdatedAt = DateTime.UtcNow;
-                _db.StockBalances.Update(reversedBalance);
-            }
-            else if (quantityToMove > 0)
-            {
-                _db.StockBalances.Add(new StockBalanceEntity
+                await ledger.PostMovementWithDeltaAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest
                 {
                     TenantId = tenantId,
+                    DocumentNumber = docNo,
+                    MovementNumber = "322-OUT",
                     MaterialCode = lot.MaterialCode,
                     MaterialName = lot.MaterialName,
+                    MovementType = "322",
+                    Quantity = quantityToMove,
+                    Plant = lot.Plant,
+                    StorageLocation = lot.StorageLocation,
+                    BatchNumber = lot.BatchNumber,
+                    StockType = previousStockType,
+                    UOM = lot.BaseUOM,
+                    UnitPrice = unitPrice,
+                    Reference = lot.LotNumber,
+                    PostedBy = "qm-ud-reversal"
+                }, -quantityToMove);
+
+                await ledger.PostMovementWithDeltaAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest
+                {
+                    TenantId = tenantId,
+                    DocumentNumber = docNo,
+                    MovementNumber = "322-IN",
+                    MaterialCode = lot.MaterialCode,
+                    MaterialName = lot.MaterialName,
+                    MovementType = "322",
+                    Quantity = quantityToMove,
                     Plant = lot.Plant,
                     StorageLocation = lot.StorageLocation,
                     BatchNumber = lot.BatchNumber,
                     StockType = reversedStockType,
-                    Quantity = quantityToMove,
                     UOM = lot.BaseUOM,
-                    UnitPrice = existingBalance?.UnitPrice ?? 0,
-                    TotalValue = quantityToMove * (existingBalance?.UnitPrice ?? 0)
-                });
+                    UnitPrice = unitPrice,
+                    Reference = lot.LotNumber,
+                    PostedBy = "qm-ud-reversal"
+                }, quantityToMove);
             }
 
             var audit = new InspectionLotAuditEntity

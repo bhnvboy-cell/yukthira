@@ -1,9 +1,12 @@
 @page "{id:Guid}"
 @model YuktiraERP.Web.Pages.QM.InspectionLot.EditModel
+@using YuktiraERP.Core.Domain.UI
 @{ ViewData["Title"] = "Edit Inspection Lot"; }
+<partial name="_StandardToolbar" model="TCodePageType.CreateChange" />
 <link rel="stylesheet" href="~/css/enterprise-form.css" />
 <div class="ent-form-wrapper">
     <div class="ent-form-header"><h3><svg class="bi bi-clipboard-check me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clipboard-check"></use></svg>Edit Inspection Lot</h3><span class="badge">QM</span></div>
+    @if (Model.LockedByOther != null) { <div class="alert alert-warning" role="alert"><strong>Locked.</strong> @Model.LockedByOther Changes cannot be saved until it is released.</div> }
     <form method="post">
         <input type="hidden" asp-for="Lot.Id" />
         <div class="ent-form-tabs">
@@ -52,7 +55,7 @@
                 </div>
             </div>
         </div>
-        <div class="ent-form-actions"><a asp-page="/QM/Index" class="ent-btn ent-btn-secondary"><svg class="bi bi-arrow-left me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-left"></use></svg> Back</a><button type="submit" class="ent-btn ent-btn-primary"><svg class="bi bi-check-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-check-circle"></use></svg> Save Changes</button></div>
+        <div class="ent-form-actions"><button type="submit" formaction="?handler=Cancel" formnovalidate class="ent-btn ent-btn-secondary"><svg class="bi bi-arrow-left me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-left"></use></svg> Back</button><button type="submit" class="ent-btn ent-btn-primary" disabled="@(Model.LockedByOther != null)"><svg class="bi bi-check-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-check-circle"></use></svg> Save Changes</button></div>
     </form>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

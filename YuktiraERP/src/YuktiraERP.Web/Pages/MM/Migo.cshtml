@@ -1,8 +1,11 @@
 @page
 @model YuktiraERP.Web.Pages.MM.MigoModel
+@using YuktiraERP.Core.Domain.UI
 @{
     ViewData["Title"] = "MIGO - Goods Movement";
+    ViewData["TCode"] = "MIGO";
 }
+<partial name="_StandardToolbar" model="TCodePageType.CreateChange" />
 <div class="row justify-content-center">
 <div class="col-lg-11">
 <h4 class="mb-3"><svg class="bi bi-arrow-left-right me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-left-right"></use></svg>MIGO - Goods Movement</h4>
@@ -18,19 +21,19 @@
 
 <!-- Header Section -->
 <div class="card shadow-sm mb-3">
-    <div class="card-header bg-primary text-white"><h6 class="mb-0">Header</h6></div>
+    <div class="card-header bg-primary text-white"><h5 class="mb-0">Header</h5></div>
     <div class="card-body">
         <form method="post" asp-page-handler="Post">
         <div class="row mb-2">
             <div class="col-md-3">
                 <label class="form-label">Movement Type</label>
-                <select asp-for="Request.MovementType" class="form-select" asp-items="Model.MovementTypeOptions">
+                <select asp-for="Request.MovementType" class="form-select" asp-items="Model.MovementTypeOptions" aria-label="Movement type">
                     <option value="">-- Select --</option>
                 </select>
             </div>
             <div class="col-md-3">
                 <label class="form-label">Special Stock Indicator</label>
-                <select asp-for="Request.SpecialStockIndicator" class="form-select">
+                <select asp-for="Request.SpecialStockIndicator" class="form-select" aria-label="Special stock indicator">
                     <option value="">None</option>
                     <option value="E">E - Sales Order Stock</option>
                     <option value="Q">Q - Project Stock</option>
@@ -40,35 +43,35 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Posting Date</label>
-                <input asp-for="Request.PostingDate" type="date" class="form-control" />
+                <input asp-for="Request.PostingDate" type="date" class="form-control" aria-label="Posting date" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">Document Date</label>
-                <input asp-for="Request.DocumentDate" type="date" class="form-control" />
+                <input asp-for="Request.DocumentDate" type="date" class="form-control" aria-label="Document date" />
             </div>
         </div>
         <div class="row mb-2">
             <div class="col-md-3">
                 <label class="form-label">Plant</label>
-                <input asp-for="Request.Plant" class="form-control" placeholder="Plant code" />
+                <input asp-for="Request.Plant" class="form-control" placeholder="Plant code" aria-label="Plant" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">Storage Location</label>
-                <input asp-for="Request.StorageLocation" class="form-control" placeholder="SLoc code" />
+                <input asp-for="Request.StorageLocation" class="form-control" placeholder="SLoc code" aria-label="Storage location" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">Reference</label>
-                <input asp-for="Request.Reference" class="form-control" placeholder="PO/SO/Order ref" />
+                <input asp-for="Request.Reference" class="form-control" placeholder="PO/SO/Order ref" aria-label="Reference" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">Header Text</label>
-                <input asp-for="Request.HeaderText" class="form-control" placeholder="Description" />
+                <input asp-for="Request.HeaderText" class="form-control" placeholder="Description" aria-label="Header text" />
             </div>
         </div>
 
         <!-- Line Items -->
         <hr />
-        <h6>Line Items</h6>
+        <h5>Line Items</h5>
         <table class="table table-bordered table-sm" id="lineItems">
             <thead class="table-light">
                 <tr>
@@ -94,25 +97,25 @@
                     {
                         <tr>
                             <td>@(i + 1)</td>
-                            <td><input asp-for="Request.Lines[i].MaterialCode" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].MaterialName" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].Quantity" type="number" step="0.001" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].UOM" class="form-control form-control-sm" value="EA" /></td>
-                            <td><input asp-for="Request.Lines[i].UnitPrice" type="number" step="0.01" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].Plant" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].StorageLocation" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].BatchNo" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="Request.Lines[i].MaterialCode" class="form-control form-control-sm" aria-label="Material code" /></td>
+                            <td><input asp-for="Request.Lines[i].MaterialName" class="form-control form-control-sm" aria-label="Material name" /></td>
+                            <td><input asp-for="Request.Lines[i].Quantity" type="number" step="0.001" class="form-control form-control-sm" aria-label="Quantity" /></td>
+                            <td><input asp-for="Request.Lines[i].UOM" class="form-control form-control-sm" value="EA" aria-label="Unit of measure" /></td>
+                            <td><input asp-for="Request.Lines[i].UnitPrice" type="number" step="0.01" class="form-control form-control-sm" aria-label="Unit price" /></td>
+                            <td><input asp-for="Request.Lines[i].Plant" class="form-control form-control-sm" aria-label="Plant" /></td>
+                            <td><input asp-for="Request.Lines[i].StorageLocation" class="form-control form-control-sm" aria-label="Storage location" /></td>
+                            <td><input asp-for="Request.Lines[i].BatchNo" class="form-control form-control-sm" aria-label="Batch" /></td>
                             <td>
-                                <select asp-for="Request.Lines[i].StockType" class="form-select form-select-sm">
+                                <select asp-for="Request.Lines[i].StockType" class="form-select form-select-sm" aria-label="Stock type">
                                     <option value="FREE">FREE</option>
                                     <option value="QI">QI</option>
                                     <option value="BLOCKED">BLOCKED</option>
                                     <option value="CONSIGNMENT">CONSIGNMENT</option>
                                 </select>
                             </td>
-                            <td><input asp-for="Request.Lines[i].PurchaseOrderNo" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="Request.Lines[i].CostCenter" class="form-control form-control-sm" /></td>
-                            <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
+                            <td><input asp-for="Request.Lines[i].PurchaseOrderNo" class="form-control form-control-sm" aria-label="Purchase order number" /></td>
+                            <td><input asp-for="Request.Lines[i].CostCenter" class="form-control form-control-sm" aria-label="Cost center" /></td>
+                            <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()" aria-label="Remove line">X</button></td>
                         </tr>
                     }
                 }
@@ -120,25 +123,25 @@
                 {
                     <tr>
                         <td>1</td>
-                        <td><input name="Request.Lines[0].MaterialCode" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].MaterialName" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].Quantity" type="number" step="0.001" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].UOM" class="form-control form-control-sm" value="EA" /></td>
-                        <td><input name="Request.Lines[0].UnitPrice" type="number" step="0.01" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].Plant" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].StorageLocation" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].BatchNo" class="form-control form-control-sm" /></td>
+                        <td><input name="Request.Lines[0].MaterialCode" class="form-control form-control-sm" aria-label="Material code" /></td>
+                        <td><input name="Request.Lines[0].MaterialName" class="form-control form-control-sm" aria-label="Material name" /></td>
+                        <td><input name="Request.Lines[0].Quantity" type="number" step="0.001" class="form-control form-control-sm" aria-label="Quantity" /></td>
+                        <td><input name="Request.Lines[0].UOM" class="form-control form-control-sm" value="EA" aria-label="Unit of measure" /></td>
+                        <td><input name="Request.Lines[0].UnitPrice" type="number" step="0.01" class="form-control form-control-sm" aria-label="Unit price" /></td>
+                        <td><input name="Request.Lines[0].Plant" class="form-control form-control-sm" aria-label="Plant" /></td>
+                        <td><input name="Request.Lines[0].StorageLocation" class="form-control form-control-sm" aria-label="Storage location" /></td>
+                        <td><input name="Request.Lines[0].BatchNo" class="form-control form-control-sm" aria-label="Batch" /></td>
                         <td>
-                            <select name="Request.Lines[0].StockType" class="form-select form-select-sm">
+                            <select name="Request.Lines[0].StockType" class="form-select form-select-sm" aria-label="Stock type">
                                 <option value="FREE">FREE</option>
                                 <option value="QI">QI</option>
                                 <option value="BLOCKED">BLOCKED</option>
                                 <option value="CONSIGNMENT">CONSIGNMENT</option>
                             </select>
                         </td>
-                        <td><input name="Request.Lines[0].PurchaseOrderNo" class="form-control form-control-sm" /></td>
-                        <td><input name="Request.Lines[0].CostCenter" class="form-control form-control-sm" /></td>
-                        <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">X</button></td>
+                        <td><input name="Request.Lines[0].PurchaseOrderNo" class="form-control form-control-sm" aria-label="Purchase order number" /></td>
+                        <td><input name="Request.Lines[0].CostCenter" class="form-control form-control-sm" aria-label="Cost center" /></td>
+                        <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()" aria-label="Remove line">X</button></td>
                     </tr>
                 }
             </tbody>

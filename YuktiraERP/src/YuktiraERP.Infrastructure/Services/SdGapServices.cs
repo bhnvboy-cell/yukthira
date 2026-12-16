@@ -145,9 +145,22 @@ public class SchedulingAgreementService : ISchedulingAgreementService
         };
     }
 
-    public Task<List<ScheduleLineDto>> GetScheduleLinesAsync(string agreementNumber, Guid tenantId)
+    public async Task<List<ScheduleLineDto>> GetScheduleLinesAsync(string agreementNumber, Guid tenantId)
     {
-        return Task.FromResult(new List<ScheduleLineDto>());
+        var order = await _db.SalesOrders.Include(s => s.Lines).AsNoTracking()
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId && s.OrderNumber == agreementNumber);
+
+        if (order == null)
+            return new List<ScheduleLineDto>();
+
+        return order.Lines.Select(line => new ScheduleLineDto
+        {
+            DeliveryDate = order.OrderDate.AddDays(7),
+            Quantity = line.Quantity,
+            Status = order.Status.Equals("Completed", StringComparison.OrdinalIgnoreCase) || order.Status.Equals("Delivered", StringComparison.OrdinalIgnoreCase)
+                ? ScheduleLineStatus.Confirmed
+                : ScheduleLineStatus.Open
+        }).ToList();
     }
 }
 

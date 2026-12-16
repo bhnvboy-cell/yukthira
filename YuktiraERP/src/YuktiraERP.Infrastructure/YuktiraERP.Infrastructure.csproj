@@ -22,6 +22,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="YuktiraERP.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\YuktiraERP.Core\YuktiraERP.Core.csproj" />
     <ProjectReference Include="..\YuktiraERP.PluginSdk\YuktiraERP.PluginSdk.csproj" />
   </ItemGroup>

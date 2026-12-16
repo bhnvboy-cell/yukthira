@@ -1,58 +1,114 @@
 @page
 @model YuktiraERP.Web.Pages.PS.IndexModel
-@using YuktiraERP.Infrastructure.Data.Entities
+@using YuktiraERP.Web.ViewModels
 @{
     ViewData["Title"] = "Project System";
-    var projects = Model.Projects;
-    var tasks = Model.Tasks;
-    var timesheets = Model.Timesheets;
+
+    var totalBudget = Model.Projects.Sum(p => p.Budget);
+    var totalSpent = Model.Projects.Sum(p => p.Spent);
+    var totalHours = Model.Timesheets.Sum(t => t.Hours);
+
+    var vm = new ModuleLayoutViewModel
+    {
+        ModuleTitle = "Project System",
+        ModuleCode = "PS",
+        Kpis = new List<KpiCard>
+        {
+            new() { Label = "Projects", Value = Model.Projects.Count.ToString(), Subtext = "Active portfolio", Type = "blue" },
+            new() { Label = "Total Budget", Value = $"${totalBudget:N0}", Subtext = $"${totalSpent:N0} spent", Type = "green" },
+            new() { Label = "Project Tasks", Value = Model.Tasks.Count.ToString(), Subtext = "WBS tasks", Type = "teal" },
+            new() { Label = "Logged Hours", Value = $"{totalHours:N1}h", Subtext = $"{Model.Timesheets.Count} timesheets", Type = "purple" }
+        },
+        Tabs = new List<TabItem>
+        {
+            new() { Key = "projects", Label = "Projects", Count = Model.Projects.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Project", Href = "/PS/Project/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "tasks", Label = "WBS Tasks", Count = Model.Tasks.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Task", Href = "/PS/ProjTask/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "timesheets", Label = "Timesheets", Count = Model.Timesheets.Count,
+                PrimaryAction = new PrimaryAction { Label = "Log Timesheet", Href = "/PS/Timesheet/Create", Icon = "bi-plus-lg" } }
+        },
+        ActiveTab = "projects",
+        GridTabs = new List<GridTab>
+        {
+            new()
+            {
+                Key = "projects",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Project Code", Align = "left" },
+                    new() { Key = "name", Label = "Project Name", Align = "left" },
+                    new() { Key = "manager", Label = "Manager", Align = "left" },
+                    new() { Key = "budget", Label = "Budget", Type = "currency", Align = "right" },
+                    new() { Key = "spent", Label = "Spent", Type = "currency", Align = "right" }
+                },
+                Rows = Model.Projects.Select(p => new Dictionary<string, string?>
+                {
+                    ["id"] = p.Id.ToString(),
+                    ["code"] = p.ProjectCode,
+                    ["name"] = p.Name,
+                    ["manager"] = p.Manager,
+                    ["budget"] = p.Budget.ToString("F2"),
+                    ["spent"] = p.Spent.ToString("F2")
+                }).ToList(),
+                ViewHref = r => $"/PS/Project/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "tasks",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Task Code", Align = "left" },
+                    new() { Key = "name", Label = "Task Name", Align = "left" },
+                    new() { Key = "project", Label = "Project", Align = "left" },
+                    new() { Key = "assigned", Label = "Assigned To", Align = "left" },
+                    new() { Key = "hours", Label = "Planned / Actual Hrs", Align = "right" }
+                },
+                Rows = Model.Tasks.Select(t => new Dictionary<string, string?>
+                {
+                    ["id"] = t.Id.ToString(),
+                    ["code"] = t.TaskCode,
+                    ["name"] = t.Name,
+                    ["project"] = t.ProjectCode,
+                    ["assigned"] = t.AssignedTo,
+                    ["hours"] = $"{t.PlannedHours:N1} / {t.ActualHours:N1}"
+                }).ToList(),
+                EditHref = r => $"/PS/ProjTask/Edit?id={r["id"]}",
+                ViewHref = r => $"/PS/ProjTask/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "timesheets",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "employee", Label = "Employee", Align = "left" },
+                    new() { Key = "project", Label = "Project", Align = "left" },
+                    new() { Key = "task", Label = "Task", Align = "left" },
+                    new() { Key = "hours", Label = "Hours", Align = "right" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.Timesheets.Select(t => new Dictionary<string, string?>
+                {
+                    ["id"] = t.Id.ToString(),
+                    ["employee"] = t.EmployeeName,
+                    ["project"] = t.ProjectCode,
+                    ["task"] = t.TaskCode,
+                    ["hours"] = t.Hours.ToString("N1"),
+                    ["status"] = t.Status
+                }).ToList(),
+                EditHref = r => $"/PS/Timesheet/Edit?id={r["id"]}",
+                ViewHref = r => $"/PS/Timesheet/Display?id={r["id"]}"
+            }
+        }
+    };
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2><svg class="bi bi-diagram-3 me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-diagram-3"></use></svg>Project System (PS)</h2>
-</div>
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#projects">Projects</a></li>
-    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tasks">Tasks</a></li>
-    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#timesheets">Timesheets</a></li>
-</ul>
-<div class="tab-content">
-    <div class="tab-pane fade show active" id="projects">
-        <div class="card"><div class="card-body">
-            <div class="mb-2"><a asp-page="/PS/Project/Create" class="btn btn-primary btn-sm"><svg class="bi bi-plus" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg> New Project</a></div>
-            <table class="table table-hover table-sm">
-                <thead><tr><th>Code</th><th>Name</th><th>Manager</th><th>Department</th><th>Budget</th><th>Spent</th><th>Start</th><th>End</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                    @foreach (var p in projects) {
-                        <tr><td><a asp-page="/PS/Project/Display" asp-route-id="@p.Id">@p.ProjectCode</a></td><td>@p.Name</td><td>@p.Manager</td><td>@p.Department</td><td>@p.Budget.ToString("C0")</td><td>@p.Spent.ToString("C0")</td><td>@p.StartDate.ToString("d")</td><td>@p.EndDate.ToString("d")</td><td><span class="badge @(p.Status=="In Progress"?"bg-primary":"bg-info")">@p.Status</span></td><td><a asp-page="/PS/Project/Display" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm"><svg class="bi bi-eye" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg></a></td></tr>
-                    }
-                </tbody>
-            </table>
-        </div></div>
-    </div>
-    <div class="tab-pane fade" id="tasks">
-        <div class="card"><div class="card-body">
-            <div class="mb-2"><a asp-page="/PS/ProjTask/Create" class="btn btn-primary btn-sm"><svg class="bi bi-plus" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg> New Task</a></div>
-            <table class="table table-hover table-sm">
-                <thead><tr><th>Code</th><th>Name</th><th>Project</th><th>Assigned To</th><th>Planned Hrs</th><th>Actual Hrs</th><th>Start</th><th>End</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                    @foreach (var t in tasks) {
-                        <tr><td>@t.TaskCode</td><td>@t.Name</td><td>@t.ProjectCode</td><td>@t.AssignedTo</td><td>@t.PlannedHours</td><td>@t.ActualHours</td><td>@t.StartDate.ToString("d")</td><td>@t.EndDate.ToString("d")</td><td><span class="badge bg-secondary">@t.Status</span></td><td><svg class="bi bi-pencil" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg></td></tr>
-                    }
-                </tbody>
-            </table>
-        </div></div>
-    </div>
-    <div class="tab-pane fade" id="timesheets">
-        <div class="card"><div class="card-body">
-            <div class="mb-2"><a asp-page="/PS/Timesheet/Create" class="btn btn-primary btn-sm"><svg class="bi bi-plus" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg> New Entry</a></div>
-            <table class="table table-hover table-sm">
-                <thead><tr><th>Employee</th><th>Project</th><th>Task</th><th>Date</th><th>Hours</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                    @foreach (var ts in timesheets) {
-                        <tr><td>@ts.EmployeeName</td><td>@ts.ProjectCode</td><td>@ts.TaskCode</td><td>@ts.Date.ToString("d")</td><td>@ts.Hours</td><td>@ts.Description</td><td><span class="badge bg-info">@ts.Status</span></td><td><svg class="bi bi-pencil" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg></td></tr>
-                    }
-                </tbody>
-            </table>
-        </div></div>
-    </div>
-</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/module-layout.css" asp-append-version="true" />
+}
+
+<partial name="_ModuleLayout" model="vm" />
+
+@section Scripts {
+    <script src="~/js/module-layout.js" asp-append-version="true"></script>
+}

@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 namespace YuktiraERP.Api.Middleware;
@@ -9,6 +8,7 @@ public class ApiThrottlingMiddleware
     private readonly RequestDelegate _next;
     private readonly int _maxRequestsPerMinute;
     private readonly ConcurrentDictionary<string, ClientRequestTracker> _clients = new();
+    private long _lastCleanupTicks = DateTime.UtcNow.Ticks;
 
     public ApiThrottlingMiddleware(RequestDelegate next, int maxRequestsPerMinute = 100)
     {
@@ -18,20 +18,23 @@ public class ApiThrottlingMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
+        EvictExpiredTrackersIfNeeded();
+
         var bucketKey = ResolveBucketKey(context);
         var tracker = _clients.GetOrAdd(bucketKey, _ => new ClientRequestTracker());
 
         lock (tracker)
         {
-            if (tracker.WindowStart == DateTime.MinValue || (DateTime.UtcNow - tracker.WindowStart).TotalMinutes >= 1)
+            var now = DateTime.UtcNow;
+            if (tracker.WindowStart == DateTime.MinValue || (now - tracker.WindowStart).TotalMinutes >= 1)
             {
-                tracker.WindowStart = DateTime.UtcNow;
+                tracker.WindowStart = now;
                 tracker.RequestCount = 0;
             }
 
             tracker.RequestCount++;
 
-            var windowElapsed = (DateTime.UtcNow - tracker.WindowStart).TotalSeconds;
+            var windowElapsed = (now - tracker.WindowStart).TotalSeconds;
             var resetSeconds = (int)Math.Ceiling(Math.Max(0, 60 - windowElapsed));
 
             context.Response.Headers.TryAdd("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
@@ -49,31 +52,37 @@ public class ApiThrottlingMiddleware
         await _next(context);
     }
 
+    private void EvictExpiredTrackersIfNeeded()
+    {
+        var now = DateTime.UtcNow;
+        var last = Interlocked.Read(ref _lastCleanupTicks);
+        if ((now.Ticks - last) < TimeSpan.FromMinutes(2).Ticks && _clients.Count < 10_000)
+            return;
+
+        if (Interlocked.CompareExchange(ref _lastCleanupTicks, now.Ticks, last) != last)
+            return;
+
+        var cutoff = now.AddMinutes(-2);
+        foreach (var kvp in _clients)
+        {
+            if (kvp.Value.WindowStart < cutoff)
+                _clients.TryRemove(kvp.Key, out _);
+        }
+    }
+
     private static string ResolveBucketKey(HttpContext context)
     {
-        var authHeader = context.Request.Headers.Authorization.ToString();
-        if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        // Only trust identity claims after signature validation by UseAuthentication().
+        if (context.User?.Identity?.IsAuthenticated == true)
         {
-            var token = authHeader.Substring("Bearer ".Length).Trim();
-            try
-            {
-                var handler = new JwtSecurityTokenHandler();
-                var jwt = handler.ReadJwtToken(token);
-                var subject = jwt.Subject;
-                if (string.IsNullOrEmpty(subject))
-                    subject = jwt.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
-                if (string.IsNullOrEmpty(subject))
-                    subject = jwt.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value;
-                if (!string.IsNullOrEmpty(subject))
-                    return $"user:{subject}";
-            }
-            catch
-            {
-                // fall through to IP bucketing for malformed tokens
-            }
+            var subject = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.User.FindFirstValue("sub")
+                ?? context.User.Identity.Name;
+            if (!string.IsNullOrEmpty(subject))
+                return $"user:{subject}";
         }
 
-        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
     }
 
     private class ClientRequestTracker

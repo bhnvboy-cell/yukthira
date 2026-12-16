@@ -163,10 +163,19 @@ public class EventBusRegistry : IEventBusRegistry
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<EventBusRegistry>? _logger;
 
-    public EventBusRegistry(IServiceProvider serviceProvider, ILogger<EventBusRegistry>? logger = null)
+    public EventBusRegistry(
+        IServiceProvider serviceProvider,
+        ILogger<EventBusRegistry>? logger = null,
+        IEventSubscriptionCatalog? catalog = null)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
+
+        if (catalog != null)
+        {
+            foreach (var entry in catalog.Snapshot())
+                _subscriptions[entry.Key] = new List<Type>(entry.Value);
+        }
     }
 
     public void Subscribe<TEvent, THandler>()

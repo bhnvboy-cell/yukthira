@@ -22,6 +22,11 @@ public class AccountingService : IAccountingService
             throw new InvalidOperationException($"Debit ({totalDebit}) must equal Credit ({totalCredit})");
 
         var period = $"{request.EntryDate.Year}-{request.EntryDate.Month:D2}";
+        var isClosed = await _db.FiscalPeriods.AsNoTracking()
+            .AnyAsync(p => p.Period == period && p.Status == "Closed");
+        if (isClosed)
+            throw new InvalidOperationException($"Fiscal period {period} is closed. Reopen the period before posting.");
+
         var docNum = string.IsNullOrEmpty(request.DocumentNumber)
             ? $"GL-{request.EntryDate:yyyyMMdd}-{Guid.NewGuid():N}"[..20]
             : request.DocumentNumber;
@@ -32,7 +37,8 @@ public class AccountingService : IAccountingService
             if (account == null)
                 throw new InvalidOperationException($"Account not found: {line.AccountCode}");
 
-            account.Balance += line.Debit - line.Credit;
+            // H4: no stored totals. Account balances are derived from the
+            // general ledger (SUM debit - credit) and never written here.
 
             _db.GeneralLedgerEntries.Add(new GeneralLedgerEntryEntity
             {

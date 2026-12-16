@@ -1,44 +1,110 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using YuktiraERP.Core.Dtos;
 using YuktiraERP.Core.Interfaces;
 
 namespace YuktiraERP.ExportEngine;
 
 public class ExportService : IExportService
 {
-    public Task<byte[]> ExportGridAsync<T>(List<T> data, ExportFormat format, string? fileName = null)
+    private readonly IFieldPolicy? _fieldPolicy;
+
+    public ExportService() { }
+
+    public ExportService(IFieldPolicy fieldPolicy) => _fieldPolicy = fieldPolicy;
+
+    public async Task<byte[]> ExportGridAsync<T>(
+        List<T> data,
+        ExportFormat format,
+        string? fileName = null,
+        Actor? actor = null,
+        string purpose = "export",
+        CancellationToken ct = default)
     {
+        var items = await ApplyFieldPolicyAsync(ConvertToDictionaryList(data), actor, purpose, ct);
         return format switch
         {
-            ExportFormat.Xlsx => ExportToXlsx(data),
-            ExportFormat.Csv => ExportToCsv(data),
-            ExportFormat.Txt => ExportToTxt(data),
-            ExportFormat.Pdf => ExportToPdf(data),
-            _ => ExportToCsv(data)
+            ExportFormat.Xlsx => await ExportToXlsx(items),
+            ExportFormat.Csv => await ExportToCsv(items),
+            ExportFormat.Txt => await ExportToTxt(items),
+            ExportFormat.Pdf => await ExportToPdf(items),
+            _ => await ExportToCsv(items)
         };
     }
 
-    public Task<byte[]> ExportSelectedAsync<T>(List<T> data, List<string> columns, ExportFormat format)
+    public Task<byte[]> ExportSelectedAsync<T>(
+        List<T> data,
+        List<string> columns,
+        ExportFormat format,
+        Actor? actor = null,
+        string purpose = "export",
+        CancellationToken ct = default)
     {
-        return ExportGridAsync(data, format);
+        return ExportGridAsync(data, format, null, actor, purpose, ct);
     }
 
-    public Task<byte[]> ExportFilteredAsync<T>(List<T> data, string filterExpression, ExportFormat format)
+    public Task<byte[]> ExportFilteredAsync<T>(
+        List<T> data,
+        string filterExpression,
+        ExportFormat format,
+        Actor? actor = null,
+        string purpose = "export",
+        CancellationToken ct = default)
     {
-        return ExportGridAsync(data, format);
+        return ExportGridAsync(data, format, null, actor, purpose, ct);
     }
 
-    public async Task<byte[]> GenerateDocumentAsync(string templateCode, Dictionary<string, object> data, string format = "PDF")
+    public async Task<byte[]> GenerateDocumentAsync(
+        string templateCode,
+        Dictionary<string, object> data,
+        string format = "PDF",
+        Actor? actor = null,
+        string purpose = "export",
+        CancellationToken ct = default)
     {
-        var html = GenerateHtmlTemplate(templateCode, data);
+        var payload = data;
+        if (_fieldPolicy is not null && actor is not null)
+        {
+            var filtered = await _fieldPolicy.ApplyAsync(
+                actor,
+                purpose,
+                data.ToDictionary(kv => kv.Key, kv => (object?)kv.Value),
+                ct);
+            payload = filtered.Payload.ToDictionary(kv => kv.Key, kv => kv.Value!);
+        }
+
+        var html = GenerateHtmlTemplate(templateCode, payload);
         var pdfBytes = ConvertHtmlToPdf(html);
         return await Task.FromResult(pdfBytes);
     }
 
-    private async Task<byte[]> ExportToXlsx<T>(List<T> data)
+    public Task<string> RenderDocumentHtmlAsync(string templateCode, Dictionary<string, object> data,
+        CancellationToken ct = default)
     {
-        var items = ConvertToDictionaryList(data);
+        var html = GenerateHtmlTemplate(templateCode, data);
+        return Task.FromResult(html);
+    }
+
+    private async Task<List<Dictionary<string, object?>>> ApplyFieldPolicyAsync(
+        List<Dictionary<string, object?>> rows,
+        Actor? actor,
+        string purpose,
+        CancellationToken ct)
+    {
+        if (_fieldPolicy is null || actor is null || rows.Count == 0)
+            return rows;
+
+        var filtered = new List<Dictionary<string, object?>>(rows.Count);
+        foreach (var row in rows)
+        {
+            var result = await _fieldPolicy.ApplyAsync(actor, purpose, row, ct);
+            filtered.Add(result.Payload.ToDictionary(kv => kv.Key, kv => kv.Value));
+        }
+        return filtered;
+    }
+
+    private static Task<byte[]> ExportToXlsx(List<Dictionary<string, object?>> items)
+    {
         using var workbook = new ClosedXML.Excel.XLWorkbook();
         var ws = workbook.Worksheets.Add("Export");
         if (items.Count > 0)
@@ -61,12 +127,11 @@ public class ExportService : IExportService
         }
         using var ms = new MemoryStream();
         workbook.SaveAs(ms);
-        return ms.ToArray();
+        return Task.FromResult(ms.ToArray());
     }
 
-    private static Task<byte[]> ExportToCsv<T>(List<T> data)
+    private static Task<byte[]> ExportToCsv(List<Dictionary<string, object?>> items)
     {
-        var items = ConvertToDictionaryList(data);
         var sb = new StringBuilder();
         if (items.Count > 0)
         {
@@ -78,18 +143,16 @@ public class ExportService : IExportService
         return Task.FromResult(Encoding.UTF8.GetBytes(sb.ToString()));
     }
 
-    private static Task<byte[]> ExportToTxt<T>(List<T> data)
+    private static Task<byte[]> ExportToTxt(List<Dictionary<string, object?>> items)
     {
-        var items = ConvertToDictionaryList(data);
         var sb = new StringBuilder();
         foreach (var item in items)
             sb.AppendLine(JsonSerializer.Serialize(item));
         return Task.FromResult(Encoding.UTF8.GetBytes(sb.ToString()));
     }
 
-    private static Task<byte[]> ExportToPdf<T>(List<T> data)
+    private static Task<byte[]> ExportToPdf(List<Dictionary<string, object?>> items)
     {
-        var items = ConvertToDictionaryList(data);
         var html = new StringBuilder();
         html.AppendLine("<html><head><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background-color:#1a237e;color:white}</style></head><body>");
         html.AppendLine("<h2>Yuktira ERP Export</h2><table>");

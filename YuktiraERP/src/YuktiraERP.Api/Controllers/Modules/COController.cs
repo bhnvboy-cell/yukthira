@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using YuktiraERP.Api.Filters;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Security;
 using YuktiraERP.Infrastructure.Data.Entities;
 
 namespace YuktiraERP.Api.Controllers.Modules;
@@ -8,6 +10,7 @@ namespace YuktiraERP.Api.Controllers.Modules;
 [ApiController]
 [Route("api/co")]
 [Authorize]
+[RequireAuthority("CO", Authority.Display)]
 public class COController : ControllerBase
 {
     private readonly IRepository<CostCenterEntity, Guid> _costCenters;
@@ -40,9 +43,9 @@ public class COController : ControllerBase
         var item = await _costCenters.GetByIdAsync(id);
         return item == null ? NotFound() : Ok(new { data = item, tenantId = _tenant.TenantId });
     }
-    [HttpPost("cost-centers")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPost("cost-centers")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Create)]
     public async Task<IActionResult> CreateCostCenter([FromBody] CostCenterEntity model) { model.Id = Guid.NewGuid(); await _costCenters.AddAsync(model); return Ok(new { success = true, id = model.Id, tenantId = _tenant.TenantId }); }
-    [HttpPut("cost-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPut("cost-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Change)]
     public async Task<IActionResult> UpdateCostCenter(Guid id, [FromBody] CostCenterEntity model)
     {
         var exists = (await _costCenters.FindAsync(e => e.Id == id)).Count > 0;
@@ -51,7 +54,7 @@ public class COController : ControllerBase
         await _costCenters.UpdateAsync(model);
         return Ok(new { success = true, tenantId = _tenant.TenantId });
     }
-    [HttpDelete("cost-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpDelete("cost-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Delete)]
     public async Task<IActionResult> DeleteCostCenter(Guid id)
     {
         var exists = (await _costCenters.FindAsync(e => e.Id == id)).Count > 0;
@@ -67,9 +70,9 @@ public class COController : ControllerBase
         var item = await _costElements.GetByIdAsync(id);
         return item == null ? NotFound() : Ok(new { data = item, tenantId = _tenant.TenantId });
     }
-    [HttpPost("cost-elements")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPost("cost-elements")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Create)]
     public async Task<IActionResult> CreateCostElement([FromBody] CostElementEntity model) { model.Id = Guid.NewGuid(); await _costElements.AddAsync(model); return Ok(new { success = true, id = model.Id, tenantId = _tenant.TenantId }); }
-    [HttpPut("cost-elements/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPut("cost-elements/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Change)]
     public async Task<IActionResult> UpdateCostElement(Guid id, [FromBody] CostElementEntity model)
     {
         var exists = (await _costElements.FindAsync(e => e.Id == id)).Count > 0;
@@ -78,7 +81,7 @@ public class COController : ControllerBase
         await _costElements.UpdateAsync(model);
         return Ok(new { success = true, tenantId = _tenant.TenantId });
     }
-    [HttpDelete("cost-elements/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpDelete("cost-elements/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Delete)]
     public async Task<IActionResult> DeleteCostElement(Guid id)
     {
         var exists = (await _costElements.FindAsync(e => e.Id == id)).Count > 0;
@@ -94,9 +97,9 @@ public class COController : ControllerBase
         var item = await _profitCenters.GetByIdAsync(id);
         return item == null ? NotFound() : Ok(new { data = item, tenantId = _tenant.TenantId });
     }
-    [HttpPost("profit-centers")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPost("profit-centers")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Create)]
     public async Task<IActionResult> CreateProfitCenter([FromBody] ProfitCenterEntity model) { model.Id = Guid.NewGuid(); await _profitCenters.AddAsync(model); return Ok(new { success = true, id = model.Id, tenantId = _tenant.TenantId }); }
-    [HttpPut("profit-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPut("profit-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Change)]
     public async Task<IActionResult> UpdateProfitCenter(Guid id, [FromBody] ProfitCenterEntity model)
     {
         var exists = (await _profitCenters.FindAsync(e => e.Id == id)).Count > 0;
@@ -105,7 +108,7 @@ public class COController : ControllerBase
         await _profitCenters.UpdateAsync(model);
         return Ok(new { success = true, tenantId = _tenant.TenantId });
     }
-    [HttpDelete("profit-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpDelete("profit-centers/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Delete)]
     public async Task<IActionResult> DeleteProfitCenter(Guid id)
     {
         var exists = (await _profitCenters.FindAsync(e => e.Id == id)).Count > 0;
@@ -121,9 +124,9 @@ public class COController : ControllerBase
         var item = await _internalOrders.GetByIdAsync(id);
         return item == null ? NotFound() : Ok(new { data = item, tenantId = _tenant.TenantId });
     }
-    [HttpPost("internal-orders")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPost("internal-orders")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Create)]
     public async Task<IActionResult> CreateInternalOrder([FromBody] InternalOrderEntity model) { model.Id = Guid.NewGuid(); await _internalOrders.AddAsync(model); return Ok(new { success = true, id = model.Id, tenantId = _tenant.TenantId }); }
-    [HttpPut("internal-orders/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPut("internal-orders/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Change)]
     public async Task<IActionResult> UpdateInternalOrder(Guid id, [FromBody] InternalOrderEntity model)
     {
         var exists = (await _internalOrders.FindAsync(e => e.Id == id)).Count > 0;
@@ -132,7 +135,7 @@ public class COController : ControllerBase
         await _internalOrders.UpdateAsync(model);
         return Ok(new { success = true, tenantId = _tenant.TenantId });
     }
-    [HttpDelete("internal-orders/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpDelete("internal-orders/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Delete)]
     public async Task<IActionResult> DeleteInternalOrder(Guid id)
     {
         var exists = (await _internalOrders.FindAsync(e => e.Id == id)).Count > 0;
@@ -149,7 +152,7 @@ public class COController : ControllerBase
         return Ok(new { data = result, tenantId = _tenant.TenantId });
     }
 
-    [HttpPost("allocation/rules")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPost("allocation/rules")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Create)]
     public async Task<IActionResult> CreateAllocationRule([FromBody] CostAllocationRuleDto request)
     {
         try
@@ -160,7 +163,7 @@ public class COController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
     }
 
-    [HttpPut("allocation/rules/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPut("allocation/rules/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Change)]
     public async Task<IActionResult> UpdateAllocationRule(Guid id, [FromBody] CostAllocationRuleDto request)
     {
         try
@@ -172,14 +175,14 @@ public class COController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
     }
 
-    [HttpDelete("allocation/rules/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpDelete("allocation/rules/{id:guid}")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Delete)]
     public async Task<IActionResult> DeleteAllocationRule(Guid id)
     {
         await _allocations.DeleteRuleAsync(_tenant.TenantId, id);
         return Ok(new { success = true, tenantId = _tenant.TenantId });
     }
 
-    [HttpPost("allocation/run")] [Authorize(Policy = "PowerUserOrAbove")]
+    [HttpPost("allocation/run")] [Authorize(Policy = "PowerUserOrAbove")] [RequireAuthority("CO", Authority.Post)]
     public async Task<IActionResult> RunAllocation([FromBody] CostAllocationRunRequest request)
     {
         try

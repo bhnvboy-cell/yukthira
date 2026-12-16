@@ -1,156 +1,103 @@
 @page
 @model YuktiraERP.Web.Pages.FI.IndexModel
-@using YuktiraERP.Infrastructure.Data.Entities
-@{ ViewData["Title"] = "Finance"; var entries = Model.JournalEntries; var assets = Model.FixedAssets; }
-<link rel="stylesheet" href="~/css/zqm-classic.css" />
-<style>
-    .fi-kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
-    .fi-kpi{background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:14px 16px;display:flex;align-items:center;gap:12px;transition:all 0.2s}
-    .fi-kpi:hover{border-color:#3f51b5;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
-    .fi-kpi .kpi-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;flex-shrink:0}
-    .fi-kpi .kpi-info .kpi-value{font-size:1.4rem;font-weight:700;color:#1a237e}
-    .fi-kpi .kpi-info .kpi-label{font-size:0.72rem;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:0.3px}
-    .fi-kpi .kpi-info .kpi-sub{font-size:0.72rem;color:#999}
-    .kpi-blue{background:linear-gradient(135deg,#1565c0,#1976d2)}
-    .kpi-teal{background:linear-gradient(135deg,#00695c,#00897b)}
-    .kpi-amber{background:linear-gradient(135deg,#f57f17,#fbc02d)}
-    .kpi-green{background:linear-gradient(135deg,#2e7d32,#388e3c)}
-    .kpi-purple{background:linear-gradient(135deg,#7b1fa2,#9c27b0)}
-</style>
+@using YuktiraERP.Web.ViewModels
+@using YuktiraERP.Web.Helpers
+@{
+    ViewData["Title"] = "Finance";
+    var entries = Model.JournalEntries;
+    var assets = Model.FixedAssets;
 
-<div class="zqm">
-    <div class="zqm-toolbar">
-        <div style="display:flex;align-items:center;gap:10px">
-            <h3><svg class="bi bi-calculator me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-calculator"></use></svg>Finance</h3>
-            <span class="badge">FI Module</span>
-        </div>
-        <div class="actions">
-            <a asp-page="/FI/Ledger/Create" class="zqm-btn" style="background:#4caf50;border-color:#4caf50"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg>New Journal Entry</a>
-            <a asp-page="/FI/AR/Create" class="zqm-btn"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg>New AR Invoice</a>
-            <a asp-page="/FI/AP/Create" class="zqm-btn"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg>New AP Invoice</a>
-            <a asp-page="/FI/FixedAsset/Create" class="zqm-btn"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg>New Asset</a>
-            <a asp-page="/" class="zqm-btn zqm-btn-back"><svg class="bi bi-arrow-left me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-left"></use></svg>Home</a>
-        </div>
-    </div>
+    var vm = new ModuleLayoutViewModel
+    {
+        ModuleTitle = "Finance & Accounting",
+        ModuleCode = "FI",
+        Kpis = new List<KpiCard>
+        {
+            new() { Label = "GL Entries", Value = entries.Count.ToString(), Subtext = "Journal records", Type = "blue" },
+            new() { Label = "Total Debit", Value = CurrencyFormatter.Format(entries.Where(e => e.Debit.HasValue).Sum(e => e.Debit!.Value)), Subtext = "Debit balance", Type = "teal" },
+            new() { Label = "Total Credit", Value = CurrencyFormatter.Format(entries.Where(e => e.Credit.HasValue).Sum(e => e.Credit!.Value)), Subtext = "Credit balance", Type = "amber" },
+            new() { Label = "Fixed Assets", Value = assets.Count.ToString(), Subtext = "Asset records", Type = "green" },
+            new() { Label = "Asset Value", Value = CurrencyFormatter.Format(assets.Where(a => a.Status == "Active").Sum(a => a.Cost)), Subtext = "Acquisition cost", Type = "purple" }
+        },
+        Tabs = new List<TabItem>
+        {
+            new() { Key = "gl", Label = "General Ledger", Count = entries.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Journal Entry", Href = "/FI/Ledger/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "assets", Label = "Fixed Assets", Count = assets.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Asset", Href = "/FI/FixedAsset/Create", Icon = "bi-plus-lg" } }
+        },
+        ActiveTab = "gl",
+        GridTabs = new List<GridTab>
+        {
+            new()
+            {
+                Key = "gl",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "entryDate", Label = "Date", Align = "left" },
+                    new() { Key = "documentNumber", Label = "Document #", Align = "left" },
+                    new() { Key = "account", Label = "Account", Align = "left" },
+                    new() { Key = "debit", Label = "Debit", Align = "right" },
+                    new() { Key = "credit", Label = "Credit", Align = "right" },
+                    new() { Key = "reference", Label = "Reference", Align = "left" }
+                },
+                Rows = entries.Select(e => new Dictionary<string, string?>
+                {
+                    { "id", e.Id.ToString() },
+                    { "entryDate", e.EntryDate.ToString("yyyy-MM-dd") },
+                    { "documentNumber", e.DocumentNumber },
+                    { "account", e.Account },
+                    { "debit", e.Debit.HasValue ? CurrencyFormatter.Format(e.Debit.Value) : "--" },
+                    { "credit", e.Credit.HasValue ? CurrencyFormatter.Format(e.Credit.Value) : "--" },
+                    { "reference", e.Reference }
+                }).ToList(),
+                ViewHref = r => $"/FI/Ledger/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "assets",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "assetCode", Label = "Asset Code", Align = "left" },
+                    new() { Key = "assetName", Label = "Name", Align = "left" },
+                    new() { Key = "category", Label = "Category", Align = "center" },
+                    new() { Key = "purchaseDate", Label = "Purchase Date", Align = "left" },
+                    new() { Key = "cost", Label = "Cost", Align = "right" },
+                    new() { Key = "life", Label = "Life (Yrs)", Align = "right" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = assets.Select(a => new Dictionary<string, string?>
+                {
+                    { "id", a.Id.ToString() },
+                    { "assetCode", a.AssetCode },
+                    { "assetName", a.AssetName },
+                    { "category", a.Category },
+                    { "purchaseDate", a.PurchaseDate.ToString("yyyy-MM-dd") },
+                    { "cost", CurrencyFormatter.Format(a.Cost) },
+                    { "life", a.UsefulLifeYears.ToString() },
+                    { "status", a.Status }
+                }).ToList(),
+                ViewHref = r => $"/FI/FixedAsset/Display?id={r["id"]}",
+                EditHref = r => $"/FI/FixedAsset/Edit?id={r["id"]}"
+            }
+        }
+    };
+}
 
-    <div style="padding:16px 20px;background:#fff;border:1px solid #e0e0e0;border-bottom:none">
-        <div class="fi-kpi-grid">
-            <div class="fi-kpi"><div class="kpi-icon kpi-blue"><svg class="bi bi-bank" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-bank"></use></svg></div><div class="kpi-info"><div class="kpi-value">@entries.Count</div><div class="kpi-label">GL Entries</div><div class="kpi-sub">Journal records</div></div></div>
-            <div class="fi-kpi"><div class="kpi-icon kpi-teal"><svg class="bi bi-arrow-up-circle" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-up-circle"></use></svg></div><div class="kpi-info"><div class="kpi-value">@(entries.Where(e=>e.Debit.HasValue).Sum(e=>e.Debit!.Value).ToString("C0"))</div><div class="kpi-label">Total Debit</div><div class="kpi-sub">Debit balance</div></div></div>
-            <div class="fi-kpi"><div class="kpi-icon kpi-amber"><svg class="bi bi-arrow-down-circle" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-down-circle"></use></svg></div><div class="kpi-info"><div class="kpi-value">@(entries.Where(e=>e.Credit.HasValue).Sum(e=>e.Credit!.Value).ToString("C0"))</div><div class="kpi-label">Total Credit</div><div class="kpi-sub">Credit balance</div></div></div>
-            <div class="fi-kpi"><div class="kpi-icon kpi-green"><svg class="bi bi-pc-display" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pc-display"></use></svg></div><div class="kpi-info"><div class="kpi-value">@assets.Count</div><div class="kpi-label">Fixed Assets</div><div class="kpi-sub">Asset records</div></div></div>
-            <div class="fi-kpi"><div class="kpi-icon kpi-purple"><svg class="bi bi-cash-stack" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-cash-stack"></use></svg></div><div class="kpi-info"><div class="kpi-value">@(assets.Where(a=>a.Status=="Active").Sum(a=>a.Cost).ToString("C0"))</div><div class="kpi-label">Asset Value</div><div class="kpi-sub">Acquisition cost</div></div></div>
-        </div>
-    </div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/module-layout.css" asp-append-version="true" />
+}
 
-    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:0 0 6px 6px;overflow:hidden">
-        <div class="zqm-tabs" id="fiTabs">
-            <button class="zqm-tab-btn active" data-tab="tab-gl"><svg class="bi bi-journal-text me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-journal-text"></use></svg>General Ledger <span class="zqm-badge info" style="margin-left:4px">@entries.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-ar"><svg class="bi bi-arrow-up-right me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-up-right"></use></svg>Accounts Receivable</button>
-            <button class="zqm-tab-btn" data-tab="tab-ap"><svg class="bi bi-arrow-down-left me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-down-left"></use></svg>Accounts Payable</button>
-            <button class="zqm-tab-btn" data-tab="tab-assets"><svg class="bi bi-pc-display me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pc-display"></use></svg>Fixed Assets <span class="zqm-badge info" style="margin-left:4px">@assets.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-reports"><svg class="bi bi-file-earmark-bar-graph me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-file-earmark-bar-graph"></use></svg>Financial Reports</button>
-        </div>
+<partial name="_ModuleLayout" model="vm" />
 
-        <!-- GL Tab -->
-        <div class="zqm-tab-panel active" id="tab-gl">
-            <div class="zqm-results-header"><h4>General Ledger Entries</h4><div><a asp-page="/FI/Ledger/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>New Entry</a> <a asp-page="/FI/Ledger/List" class="zqm-btn"><svg class="bi bi-list me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-list"></use></svg>View All</a> <a asp-page="/FI/GL/LineItems" class="zqm-btn"><svg class="bi bi-list-columns me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-list-columns"></use></svg>Line Items</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Date</th><th>Document #</th><th>Account</th><th>Debit</th><th>Credit</th><th>Reference</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var e in entries)
-                        {
-                            <tr>
-                                <td>@e.EntryDate.ToString("yyyy-MM-dd")</td>
-                                <td style="font-weight:600;color:#1565c0">@e.DocumentNumber</td>
-                                <td>@e.Account</td>
-                                <td>@(e.Debit.HasValue ? e.Debit.Value.ToString("C2") : "--")</td>
-                                <td>@(e.Credit.HasValue ? e.Credit.Value.ToString("C2") : "--")</td>
-                                <td>@e.Reference</td>
-                                <td><a asp-page="/FI/Ledger/Display" asp-route-id="@e.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a></td>
-                            </tr>
-                        }
-                        @if (!entries.Any()) { <tr><td colspan="7" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No journal entries found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- AR Tab -->
-        <div class="zqm-tab-panel" id="tab-ar">
-            <div class="zqm-results-header"><h4>Accounts Receivable</h4><div><a asp-page="/FI/AR/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>New AR Entry</a> <a asp-page="/FI/AR/List" class="zqm-btn"><svg class="bi bi-list me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-list"></use></svg>View All</a> <a asp-page="/FI/AR/InvoiceCreate" class="zqm-btn"><svg class="bi bi-receipt me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-receipt"></use></svg>Quick Invoice</a> <a asp-page="/FI/AR/Payment" class="zqm-btn"><svg class="bi bi-credit-card me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-credit-card"></use></svg>Record Payment</a></div></div>
-            <div style="padding:20px;color:#666;font-size:0.88rem">
-                <svg class="bi bi-info-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-info-circle"></use></svg>Customer invoices, incoming payments, credit management, and aging reports. Use the buttons above to create or manage AR documents.
-            </div>
-        </div>
-
-        <!-- AP Tab -->
-        <div class="zqm-tab-panel" id="tab-ap">
-            <div class="zqm-results-header"><h4>Accounts Payable</h4><div><a asp-page="/FI/AP/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>New AP Entry</a> <a asp-page="/FI/AP/List" class="zqm-btn"><svg class="bi bi-list me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-list"></use></svg>View All</a> <a asp-page="/FI/AP/InvoiceCreate" class="zqm-btn"><svg class="bi bi-receipt me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-receipt"></use></svg>Quick Invoice</a> <a asp-page="/FI/AP/Payment" class="zqm-btn"><svg class="bi bi-credit-card me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-credit-card"></use></svg>Record Payment</a></div></div>
-            <div style="padding:20px;color:#666;font-size:0.88rem">
-                <svg class="bi bi-info-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-info-circle"></use></svg>Vendor invoice processing, payment runs, aging analysis, and dunning. Use the buttons above to create or manage AP documents.
-            </div>
-        </div>
-
-        <!-- Fixed Assets Tab -->
-        <div class="zqm-tab-panel" id="tab-assets">
-            <div class="zqm-results-header"><h4>Fixed Assets</h4><div><a asp-page="/FI/FixedAsset/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>New Asset</a> <a asp-page="/FI/FixedAsset/List" class="zqm-btn"><svg class="bi bi-list me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-list"></use></svg>View All</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Asset Code</th><th>Name</th><th>Category</th><th>Purchase Date</th><th>Cost</th><th>Life (Yrs)</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var a in assets)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@a.AssetCode</td>
-                                <td>@a.AssetName</td>
-                                <td>@a.Category</td>
-                                <td>@a.PurchaseDate.ToString("yyyy-MM-dd")</td>
-                                <td>@a.Cost.ToString("C0")</td>
-                                <td>@a.UsefulLifeYears</td>
-                                <td><span class="zqm-badge @(a.Status=="Active"?"passed":"warning")">@a.Status</span></td>
-                                <td><a asp-page="/FI/FixedAsset/Display" asp-route-id="@a.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/FI/FixedAsset/Edit" asp-route-id="@a.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!assets.Any()) { <tr><td colspan="8" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No fixed assets found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Reports Tab -->
-        <div class="zqm-tab-panel" id="tab-reports">
-            <div class="zqm-results-header"><h4>Financial Reports</h4></div>
-            <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
-                <a asp-page="/FI/Reports/BalanceSheet" style="display:flex;align-items:center;gap:12px;padding:16px;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:6px;text-decoration:none;color:#333;transition:all 0.2s" onmouseover="this.style.borderColor='#3f51b5'" onmouseout="this.style.borderColor='#e0e0e0'">
-                    <svg class="bi bi-file-earmark-bar-graph" style="font-size:1.5rem;color:#1a237e" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-file-earmark-bar-graph"></use></svg>
-                    <div><div style="font-weight:600;font-size:0.88rem">Balance Sheet</div><div style="font-size:0.75rem;color:#888">F.01 — Period snapshot</div></div>
-                </a>
-                <a asp-page="/FI/Reports/ProfitLoss" style="display:flex;align-items:center;gap:12px;padding:16px;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:6px;text-decoration:none;color:#333;transition:all 0.2s" onmouseover="this.style.borderColor='#3f51b5'" onmouseout="this.style.borderColor='#e0e0e0'">
-                    <svg class="bi bi-graph-up" style="font-size:1.5rem;color:#2e7d32" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-graph-up"></use></svg>
-                    <div><div style="font-weight:600;font-size:0.88rem">Profit & Loss</div><div style="font-size:0.75rem;color:#888">F.02 — Income statement</div></div>
-                </a>
-                <a asp-page="/FI/GL/Display" style="display:flex;align-items:center;gap:12px;padding:16px;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:6px;text-decoration:none;color:#333;transition:all 0.2s" onmouseover="this.style.borderColor='#3f51b5'" onmouseout="this.style.borderColor='#e0e0e0'">
-                    <svg class="bi bi-book" style="font-size:1.5rem;color:#f57f17" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-book"></use></svg>
-                    <div><div style="font-weight:600;font-size:0.88rem">GL Account Display</div><div style="font-size:0.75rem;color:#888">FS10N — Account balance</div></div>
-                </a>
-                <a asp-page="/FI/GL/LineItems" style="display:flex;align-items:center;gap:12px;padding:16px;background:#f5f5f5;border:1px solid #e0e0e0;border-radius:6px;text-decoration:none;color:#333;transition:all 0.2s" onmouseover="this.style.borderColor='#3f51b5'" onmouseout="this.style.borderColor='#e0e0e0'">
-                    <svg class="bi bi-list-columns" style="font-size:1.5rem;color:#7b1fa2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-list-columns"></use></svg>
-                    <div><div style="font-weight:600;font-size:0.88rem">GL Line Items</div><div style="font-size:0.75rem;color:#888">FAGLL03 — Posting items</div></div>
-                </a>
-            </div>
-        </div>
-    </div>
+<div class="container-fluid mt-3 d-flex flex-wrap gap-2">
+    <a asp-page="/FI/AR/List" class="btn btn-sm btn-outline-primary">Accounts Receivable</a>
+    <a asp-page="/FI/AP/List" class="btn btn-sm btn-outline-primary">Accounts Payable</a>
+    <a asp-page="/FI/GL/LineItems" class="btn btn-sm btn-outline-secondary">GL Line Items (FAGLL03)</a>
+    <a asp-page="/FI/Reports/BalanceSheet" class="btn btn-sm btn-outline-secondary">Balance Sheet (F.01)</a>
+    <a asp-page="/FI/Reports/ProfitLoss" class="btn btn-sm btn-outline-secondary">Profit &amp; Loss (F.02)</a>
 </div>
 
-<script>
-document.querySelectorAll('#fiTabs .zqm-tab-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        document.querySelectorAll('#fiTabs .zqm-tab-btn').forEach(function(b) { b.classList.remove('active'); });
-        document.querySelectorAll('.zqm-tab-panel').forEach(function(p) { p.classList.remove('active'); });
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-    });
-});
-</script>
+@section Scripts {
+    <script src="~/js/module-layout.js" asp-append-version="true"></script>
+}

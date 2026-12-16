@@ -1,4 +1,8 @@
+using HotChocolate;
 using HotChocolate.Types;
+using Microsoft.AspNetCore.Http;
+using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Security;
 using YuktiraERP.Infrastructure.Data;
 using YuktiraERP.Infrastructure.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +37,18 @@ public class CustomerType : ObjectType<CustomerEntity>
         descriptor.Field(f => f.Id).Type<IdType>();
         descriptor.Field(f => f.Code).Type<NonNullType<StringType>>();
         descriptor.Field(f => f.Name).Type<NonNullType<StringType>>();
-        descriptor.Field(f => f.CreditLimit).Type<DecimalType>();
+        descriptor.Field(f => f.CreditLimit).Type<DecimalType>()
+            .Resolve(async ctx =>
+            {
+                var value = ctx.Parent<CustomerEntity>().CreditLimit;
+                var decision = await GraphQlFieldPolicy.EvaluateAsync(
+                    ctx.Service<IFieldPolicy>(),
+                    ctx.Service<IHttpContextAccessor>().HttpContext?.User,
+                    nameof(CustomerEntity.CreditLimit),
+                    value,
+                    ctx.RequestAborted);
+                return decision == FieldPolicyDecision.Allow ? value : (decimal?)null;
+            });
         descriptor.Field(f => f.PaymentTerms).Type<StringType>();
         descriptor.Field(f => f.Status).Type<StringType>();
     }
@@ -47,7 +62,23 @@ public class VendorType : ObjectType<VendorEntity>
         descriptor.Field(f => f.Id).Type<IdType>();
         descriptor.Field(f => f.Code).Type<NonNullType<StringType>>();
         descriptor.Field(f => f.Name).Type<NonNullType<StringType>>();
-        descriptor.Field(f => f.TaxId).Type<StringType>();
+        descriptor.Field(f => f.TaxId).Type<StringType>()
+            .Resolve(async ctx =>
+            {
+                var value = ctx.Parent<VendorEntity>().TaxId;
+                var decision = await GraphQlFieldPolicy.EvaluateAsync(
+                    ctx.Service<IFieldPolicy>(),
+                    ctx.Service<IHttpContextAccessor>().HttpContext?.User,
+                    nameof(VendorEntity.TaxId),
+                    value,
+                    ctx.RequestAborted);
+                return decision switch
+                {
+                    FieldPolicyDecision.Mask => "***MASKED***",
+                    FieldPolicyDecision.Omit => null,
+                    _ => (string?)value
+                };
+            });
         descriptor.Field(f => f.PaymentTerms).Type<StringType>();
         descriptor.Field(f => f.Status).Type<StringType>();
     }

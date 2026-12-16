@@ -1,9 +1,12 @@
 @page
 @model YuktiraERP.Web.Pages.QM.InspectionLot.SelectModel
+@using YuktiraERP.Core.Domain.UI
 @{
     ViewData["Title"] = "QA32 - Inspection Lot Selection";
+    ViewData["TCode"] = "QA32";
     var f = Model.Filter;
 }
+<partial name="_StandardToolbar" model="TCodePageType.SelectionList" />
 <link rel="stylesheet" href="~/css/enterprise-form.css" />
 
 <style>

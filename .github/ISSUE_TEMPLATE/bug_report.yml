@@ -1,0 +1,66 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in YuktiraERP
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security vulnerabilities, please do **not** open a public issue — see [SECURITY.md](../../SECURITY.md).
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module / Area
+      options:
+        - Core / Auth / Security
+        - Finance (FI / CO / Tax)
+        - Materials Management (MM)
+        - Sales & Distribution (SD)
+        - Warehouse Management (WM)
+        - Production Planning (PP / MRP)
+        - Quality Management (QM / LIMS)
+        - Manufacturing Execution (MES)
+        - Plant Maintenance (PM) / Projects (PS)
+        - HR / CRM / BI / AI
+        - Installation / Docker / Migrations
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: YuktiraERP Version
+      placeholder: "e.g. v3.2.3 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, .NET SDK version, PostgreSQL version, deployment method (Docker / native)
+      placeholder: "e.g. Windows 11 / Ubuntu 24.04, .NET 10.0, PostgreSQL 18, Docker Compose"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Submit '...'
+        3. Observe error '...'
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / Screenshots
+      description: Paste any sanitized error messages or stack traces (remove secrets/tokens first).
+      render: text

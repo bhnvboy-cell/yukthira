@@ -15,56 +15,56 @@ public class TransactionCodeService : ITransactionCodeService
     private static readonly Dictionary<string, string> RouteMap = new()
     {
         // MM - Materials Management
-        ["MM01"] = "/MM/Material/Create", ["MM02"] = "/Transactions/Engine/MM02", ["MM03"] = "/MM/Material/Display",
+        ["MM01"] = "/MM/Material/Create", ["MM02"] = "/MM/Material/Edit", ["MM03"] = "/MM/Material/Display",
         ["MMBE"] = "/MM/StockOverview", ["ME11"] = "/MM/Vendor/Create", ["ME12"] = "/MM/Vendor/Edit",
-        ["ME13"] = "/MM/Vendor/Display", ["ME21N"] = "/Transactions/Engine/ME21N", ["ME22N"] = "/MM/PO/Edit",
-        ["ME23N"] = "/MM/PO/Display",         ["MIGO"] = "/Transactions/Engine/MIGO", ["ME51N"] = "/Transactions/Engine/ME51N",
-        ["ME28"] = "/Transactions/Engine/ME28", ["MIRO"] = "/Transactions/Engine/MIRO",
+        ["ME13"] = "/MM/Vendor/Display", ["ME21N"] = "/MM/PO/Create", ["ME22N"] = "/MM/PO/Edit",
+        ["ME23N"] = "/MM/PO/Display", ["MIGO"] = "/MM/Migo", ["ME51N"] = "/MM/PR/Create",
+        ["ME28"] = "/Transactions/Engine/ME28", ["MIRO"] = "/MM/InvoiceVerification/Create",
         ["MB52"] = "/MM/StockList", ["MB1A"] = "/MM/GoodsIssue", ["MB1C"] = "/MM/GoodsReceiptOther",
         // SD - Sales & Distribution
-        ["VA01"] = "/Transactions/Engine/VA01", ["VA02"] = "/SD/SalesOrder/Edit", ["VA03"] = "/SD/SalesOrder/Display",
-        ["VA05"] = "/SD/SalesOrder/List", ["VL01N"] = "/Transactions/Engine/VL01N", ["VL02N"] = "/Transactions/Engine/VL02N",
-        ["VF01"] = "/Transactions/Engine/VF01", ["VD01"] = "/SD/Customer/Create", ["VD02"] = "/SD/Customer/Edit", ["VD03"] = "/SD/Customer/Display",
+        ["VA01"] = "/SD/SalesOrder/Create", ["VA02"] = "/SD/SalesOrder/Edit", ["VA03"] = "/SD/SalesOrder/Display",
+        ["VA05"] = "/SD/SalesOrder/List", ["VL01N"] = "/SD/Delivery/Create", ["VL02N"] = "/SD/Delivery/Edit",
+        ["VF01"] = "/SD/Billing/Create", ["VD01"] = "/SD/Customer/Create", ["VD02"] = "/SD/Customer/Edit", ["VD03"] = "/SD/Customer/Display",
         ["VKD1"] = "/SD/Customer/List",
         // PP - Production Planning
-        ["CS01"] = "/Transactions/Engine/CS01", ["CS02"] = "/PP/BOM/Edit", ["CS03"] = "/PP/BOM/Display",
-        ["CO01"] = "/Transactions/Engine/CO01", ["CO02"] = "/PP/ProductionOrder/Edit", ["CO03"] = "/PP/ProductionOrder/Display",
-        ["CO11N"] = "/Transactions/Engine/CO11N", ["MD61"] = "/Transactions/Engine/MD61",
-        ["MD02"] = "/Transactions/Engine/MD02", ["MD01"] = "/PP/MrpRun", ["MD04"] = "/PP/MrpStock", ["CR01"] = "/Transactions/Engine/CR01",
+        ["CS01"] = "/PP/BOM/Create", ["CS02"] = "/PP/BOM/Edit", ["CS03"] = "/PP/BOM/Display",
+        ["CO01"] = "/PP/ProductionOrder/Create", ["CO02"] = "/PP/ProductionOrder/Edit", ["CO03"] = "/PP/ProductionOrder/Display",
+        ["CO11N"] = "/PP/Confirmation/Create", ["MD61"] = "/PP/Plan/Create",
+        ["MD02"] = "/PP/Mrp", ["MD01"] = "/PP/MrpRun", ["MD04"] = "/PP/MrpStock", ["CR01"] = "/PP/WorkCenter/Create",
         // QM - Quality Management
-        ["QE01"] = "/Transactions/Engine/QE01", ["QE02"] = "/QM/InspectionLot/Edit", ["QE03"] = "/QM/InspectionLot/Display",
-        ["QE51N"] = "/Transactions/Engine/QE51N", ["QS01"] = "/QM/InspectionPlan/Create", ["QS02"] = "/QM/InspectionPlan/Edit",
-        ["QA01"] = "/Transactions/Engine/QA01", ["QA32"] = "/QM/InspectionLot/Select",
+        ["QE01"] = "/QM/InspectionResult/Create", ["QE02"] = "/QM/InspectionLot/Edit", ["QE03"] = "/QM/InspectionLot/Display",
+        ["QE51N"] = "/QM/InspectionResult/List", ["QS01"] = "/QM/InspectionPlan/Create", ["QS02"] = "/QM/InspectionPlan/Edit",
+        ["QA01"] = "/QM/InspectionLot/Create", ["QA32"] = "/QM/InspectionLot/Select",
         ["QA33"] = "/QM/InspectionLot/Display", ["QUD"] = "/QM/UsageDecision/Create",
-        ["QM01"] = "/Transactions/Engine/QM01", ["QM02"] = "/Transactions/Engine/QM02", ["QM03"] = "/Transactions/Engine/QM03",
+        ["QM01"] = "/QM/Notification/Create", ["QM02"] = "/QM/Notification/Edit", ["QM03"] = "/QM/Notification/Display",
         ["QM11"] = "/Transactions/Engine/QM11", ["QM12"] = "/Transactions/Engine/QM12",
         ["ZQM1"] = "/Transactions/Engine/ZQM1", ["1FM"] = "/Transactions/Engine/1FM",
-        ["ZQM01"] = "/Transactions/Engine/ZQM01", ["ZQM02"] = "/Transactions/Engine/ZQM02",
-        ["ZQM03"] = "/Transactions/Engine/ZQM03", ["ZQM04"] = "/Transactions/Engine/ZQM04",
-        ["ZQM05"] = "/Transactions/Engine/ZQM05", ["ZQM06"] = "/Transactions/Engine/ZQM06",
-        ["ZQM07"] = "/Transactions/Engine/ZQM07", ["ZQM08"] = "/Transactions/Engine/ZQM08",
-        ["ZQM09"] = "/Transactions/Engine/ZQM09", ["ZQM10"] = "/Transactions/Engine/ZQM10",
+        ["ZQM01"] = "/QM/ZqmSuite/AutoLotGenerator", ["ZQM02"] = "/QM/ZqmSuite/ResultsWorkbench",
+        ["ZQM03"] = "/QM/ZqmSuite/UsageDecision", ["ZQM04"] = "/QM/ZqmSuite/HandlingUnit",
+        ["ZQM05"] = "/QM/ZqmSuite/QaWorklist", ["ZQM06"] = "/QM/ZqmSuite/NonConformanceCapa",
+        ["ZQM07"] = "/QM/ZqmSuite/LabCalculator", ["ZQM08"] = "/QM/ZqmSuite/CertificateOfAnalysis",
+        ["ZQM09"] = "/QM/ZqmSuite/PipelineDiagnostic", ["ZQM10"] = "/Transactions/Engine/ZQM10",
         ["2F9"] = "/Transactions/Engine/2F9", ["1E1"] = "/Transactions/Engine/1E1",
         ["2QP"] = "/Transactions/Engine/2QP", ["2QN"] = "/Transactions/Engine/2QN",
         ["QMM"] = "/Transactions/Engine/QMM", ["1MP"] = "/Transactions/Engine/1MP",
         ["BKR"] = "/Transactions/Engine/BKR", ["2FA"] = "/Transactions/Engine/2FA",
-        ["CALIB"] = "/Transactions/Engine/CALIB", ["QP01"] = "/Transactions/Engine/QP01",
-        ["QN01"] = "/Transactions/Engine/QN01", ["QA11"] = "/Transactions/Engine/QA11",
-        ["QC21"] = "/Transactions/Engine/QC21",
+        ["CALIB"] = "/Transactions/Engine/CALIB", ["QP01"] = "/QM/InspectionPlan/Create",
+        ["QN01"] = "/QM/Notification/Create", ["QA11"] = "/QM/UsageDecision/Create",
+        ["QC21"] = "/QM/COA/Create",
         // WM - Warehouse
         ["LT01"] = "/WM/Transfer/Create", ["LT02"] = "/WM/Transfer/Edit", ["LT03"] = "/WM/Transfer/Display",
         ["LS01"] = "/WM/StorageLocation/Create", ["LS02"] = "/WM/StorageLocation/Edit",
         // FI - Finance
-        ["FB50"] = "/Transactions/Engine/FB50", ["FB60"] = "/Transactions/Engine/FB60", ["FB70"] = "/FI/AR/InvoiceCreate",
-        ["FBL1N"] = "/Transactions/Engine/FBL1N", ["FBL5N"] = "/FI/AR/List", ["FS10N"] = "/FI/GL/Display",
+        ["FB50"] = "/FI/Ledger/Create", ["FB60"] = "/FI/AP/InvoiceCreate", ["FB70"] = "/FI/AR/InvoiceCreate",
+        ["FBL1N"] = "/FI/AP/List", ["FBL5N"] = "/FI/AR/List", ["FS10N"] = "/FI/GL/Display",
         ["FAGLL03"] = "/FI/GL/LineItems", ["F.01"] = "/FI/Reports/BalanceSheet",
-        ["F.02"] = "/FI/Reports/ProfitLoss", ["F-03"] = "/FI/AP/Payment", ["F-28"] = "/Transactions/Engine/F-28",
-        ["F-53"] = "/Transactions/Engine/F-53", ["ABZN"] = "/Transactions/Engine/ABZN",
+        ["F.02"] = "/FI/Reports/ProfitLoss", ["F-03"] = "/FI/AP/Payment", ["F-28"] = "/FI/AR/Payment",
+        ["F-53"] = "/FI/AP/Payment", ["ABZN"] = "/FI/FixedAsset/Create",
         // CO - Controlling
         ["KA01"] = "/CO/CostCenter/Create", ["KA02"] = "/CO/CostCenter/Edit", ["KA03"] = "/CO/CostCenter/Display",
         ["KOB1"] = "/CO/CostCenterReport", ["KB11N"] = "/Transactions/Engine/KB11N",
         // HR - Human Resources
-        ["PA30"] = "/Transactions/Engine/PA30", ["PA20"] = "/HR/Employee/Display",
+        ["PA30"] = "/HR/Employee/Edit", ["PA20"] = "/HR/Employee/Display",
         ["PA40"] = "/HR/EmployeeList", ["PT60"] = "/HR/AttendanceReport",
         ["PR01"] = "/HR/PayrollRun", ["PR05"] = "/HR/PayrollHistory",
         // CRM
@@ -91,11 +91,11 @@ public class TransactionCodeService : ITransactionCodeService
         // PM - Plant Maintenance
         ["PM01"] = "/PM/Equipment/Create", ["PM02"] = "/PM/Equipment/Display",
         ["PM03"] = "/PM/Plan/Create", ["PM04"] = "/PM/Order/Create",
-        ["IE01"] = "/Transactions/Engine/IE01", ["IW21"] = "/Transactions/Engine/IW21",
-        ["IW31"] = "/Transactions/Engine/IW31", ["IW41"] = "/Transactions/Engine/IW41",
-        ["IW32"] = "/Transactions/Engine/IW32", ["IL01"] = "/Transactions/Engine/IL01",
+        ["IE01"] = "/PM/Equipment/Create", ["IW21"] = "/PM/Notification/Create",
+        ["IW31"] = "/PM/Order/Create", ["IW41"] = "/Transactions/Engine/IW41",
+        ["IW32"] = "/PM/Order/Edit", ["IL01"] = "/PM/Location/Create",
         // CO - Controlling (additional)
-        ["KO88"] = "/Transactions/Engine/KO88", ["KS01"] = "/Transactions/Engine/KS01",
+        ["KO88"] = "/Transactions/Engine/KO88", ["KS01"] = "/CO/CostCenter/Create",
         // MM - BP (Business Partner)
         ["BP"] = "/Transactions/Engine/BP",
         // Enterprise Phase 1-3
@@ -157,7 +157,8 @@ public class TransactionCodeService : ITransactionCodeService
             Status = dto.Status.ToString(),
             IsSystem = dto.IsSystem,
             RequiredRole = dto.RequiredRole,
-            Params = dto.Params
+            Params = dto.Params,
+            PageType = dto.PageType
         };
         _db.TransactionCodes.Add(entity);
         await _db.SaveChangesAsync();
@@ -181,6 +182,7 @@ public class TransactionCodeService : ITransactionCodeService
         entity.Status = dto.Status.ToString();
         entity.RequiredRole = dto.RequiredRole;
         entity.Params = dto.Params;
+        entity.PageType = dto.PageType;
         entity.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return ToDto(entity);
@@ -534,13 +536,15 @@ public class TransactionCodeService : ITransactionCodeService
         Group = Enum.TryParse<TransactionGroup>(e.GroupName, out var g) ? g : TransactionGroup.Transactions,
         Route = e.Route, Icon = e.Icon, SortOrder = e.SortOrder,
         Status = Enum.TryParse<TransactionStatus>(e.Status, out var s) ? s : TransactionStatus.Active,
-        IsSystem = e.IsSystem, RequiredRole = e.RequiredRole, Params = e.Params, CreatedAt = e.CreatedAt
+        IsSystem = e.IsSystem, RequiredRole = e.RequiredRole, Params = e.Params, PageType = e.PageType, CreatedAt = e.CreatedAt
     };
 
     private static readonly Func<TransactionCodeEntity, TransactionCodeDto> ToDtoFunc = ToDto;
 
-    private static bool _seeded;
-    private static readonly SemaphoreSlim _seedLock = new(1, 1);
+    // Per-instance: multiple databases in one process (tests) must each seed.
+    // The seed itself is idempotent against the database.
+    private bool _seeded;
+    private readonly SemaphoreSlim _seedLock = new(1, 1);
 
     private async Task EnsureSeedAsync()
     {
@@ -656,7 +660,8 @@ public class TransactionCodeService : ITransactionCodeService
                     SortOrder = sort++,
                     Status = "Active",
                     IsSystem = true,
-                    RequiredRole = GetRequiredRole(module)
+                    RequiredRole = GetRequiredRole(module),
+                    PageType = GetPageTypeForRoute(kvp.Value)
                 });
             }
             var existing = await _db.TransactionCodes.ToListAsync();
@@ -668,7 +673,8 @@ public class TransactionCodeService : ITransactionCodeService
                 {
                     if (row.IsSystem &&
                         (row.Route != c.Route || row.Module != c.Module || row.GroupName != c.GroupName ||
-                         row.Icon != c.Icon || row.Name != c.Name || row.RequiredRole != c.RequiredRole))
+                         row.Icon != c.Icon || row.Name != c.Name || row.RequiredRole != c.RequiredRole ||
+                         row.PageType != c.PageType))
                     {
                         row.Route = c.Route;
                         row.Module = c.Module;
@@ -678,6 +684,7 @@ public class TransactionCodeService : ITransactionCodeService
                         row.Description = c.Description;
                         row.RequiredRole = c.RequiredRole;
                         row.SortOrder = c.SortOrder;
+                        row.PageType = c.PageType;
                     }
                 }
                 else
@@ -713,6 +720,50 @@ public class TransactionCodeService : ITransactionCodeService
             "CRINSPECT" or "CRSUPPLY" or "CRSRET" => "QM",
             _ => route.TrimStart('/').Split('/')[0]
         };
+    }
+
+    /// <summary>
+    /// Declares the page type for a T-code route (T1). The page type drives the
+    /// required button set in the conformance report (S7).
+    /// </summary>
+    public static string GetPageTypeForRoute(string route)
+    {
+        var r = route ?? "";
+        if (r.Contains("/Migo", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Create", StringComparison.OrdinalIgnoreCase))
+            return "CreateChange";
+        if (r.Contains("/Edit", StringComparison.OrdinalIgnoreCase))
+            return "CreateChange";
+        if (r.Contains("/Display", StringComparison.OrdinalIgnoreCase))
+            return "Display";
+        if (r.Contains("/StockOverview", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Dashboard", StringComparison.OrdinalIgnoreCase))
+            return "Overview";
+        if (r.Contains("/MrpRun", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Mrp", StringComparison.OrdinalIgnoreCase))
+            return "Run";
+        if (r.Contains("/MrpStock", StringComparison.OrdinalIgnoreCase))
+            return "ResultList";
+        if (r.Contains("/Select", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Launcher", StringComparison.OrdinalIgnoreCase))
+            return "SelectionList";
+        if (r.Contains("/List", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Reports/", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/History", StringComparison.OrdinalIgnoreCase))
+            return "ResultList";
+        if (r.Contains("/Manage", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/SystemConfig", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Customization", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Admin", StringComparison.OrdinalIgnoreCase))
+            return "Configuration";
+        if (r.Contains("/Pending", StringComparison.OrdinalIgnoreCase))
+            return "Worklist";
+        if (r.Contains("/RFSCAN", StringComparison.OrdinalIgnoreCase) ||
+            r.Contains("/Kiosk", StringComparison.OrdinalIgnoreCase))
+            return "Kiosk";
+        if (r.Contains("/Transactions/Engine/", StringComparison.OrdinalIgnoreCase))
+            return "Overview";
+        return "CreateChange";
     }
 
     private static string GetGroupForCode(string code) => code switch

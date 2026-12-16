@@ -1,0 +1,124 @@
+@page
+@model YuktiraERP.Web.Pages.Admin.PositionAuthorityModel
+@using YuktiraERP.Core.Domain.UI
+@using YuktiraERP.Core.Security
+@{ ViewData["Title"] = "Position Authority Matrix"; }
+<partial name="_StandardToolbar" model="TCodePageType.Configuration" />
+<div class="d-flex justify-content-between align-items-center mb-2"><h2 class="mb-0">Position Authority Matrix</h2><a asp-page="/Admin/Firefighter" class="btn btn-sm btn-outline-warning">Emergency / Firefighter Access</a></div>
+<p class="text-muted">Standard authority per job position and module. Legend: <strong>D</strong> display, <strong>C</strong> create, <strong>M</strong> change, <strong>X</strong> delete, <strong>A</strong> approve, <strong>P</strong> post, <strong>G</strong> configure. Assign positions to people in <a asp-page="/Admin/RoleManager">Role &amp; T-Code Manager</a> and <a asp-page="/Admin/Users">User Management</a>.</p>
+
+<div class="card mb-4"><div class="card-body table-responsive">
+<table class="table table-sm table-bordered text-center align-middle">
+<thead><tr><th class="text-start">Position</th>@foreach (var m in Model.Modules) { <th>@m</th> }</tr></thead>
+<tbody>
+@foreach (var p in Model.Positions)
+{
+    <tr>
+        <td class="text-start" title="@p.Description"><strong>@p.Name</strong><br /><small class="text-muted">@p.Code</small></td>
+        @foreach (var m in Model.Modules)
+        {
+            var a = p.Grants.TryGetValue(m, out var g) ? g : Authority.None;
+            <td class="@(a == Authority.None ? "text-muted" : "")">@YuktiraERP.Web.Pages.Admin.PositionAuthorityModel.Letters(a)</td>
+        }
+    </tr>
+}
+</tbody></table></div></div>
+
+<div class="card mb-4"><div class="card-body">
+<h5>Assign positions to a user</h5>
+@if (Model.Message != null) { <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="alert">@Model.Message</div> }
+<form method="post" class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label" for="LookupUser">User</label>
+        <select id="LookupUser" asp-for="LookupUser" class="form-select form-select-sm" required>
+            <option value="">Select user...</option>
+            @foreach (var u in Model.ActiveUsers) { <option value="@u.UserId">@u.UserId (@u.Role)</option> }
+        </select></div>
+    <div class="col-md-3"><label class="form-label" for="PositionCode">Position</label>
+        <select id="PositionCode" asp-for="PositionCode" class="form-select form-select-sm">
+            @foreach (var p in Model.Positions) { <option value="@p.Code">@p.Name</option> }
+        </select></div>
+    <div class="col-md-2"><label class="form-label" for="ValidFrom">Valid From (opt.)</label><input id="ValidFrom" asp-for="ValidFrom" type="date" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label" for="ValidTo">Valid To (opt.)</label><input id="ValidTo" asp-for="ValidTo" type="date" class="form-control form-control-sm" /></div>
+    <div class="col-md-2"><label class="form-label" for="AllowedPlants">Plants (CSV)</label><input id="AllowedPlants" asp-for="AllowedPlants" class="form-control form-control-sm" placeholder="e.g. 1000,2000" /></div>
+    <div class="col-md-2"><label class="form-label" for="AllowedCompanyCodes">Company Codes</label><input id="AllowedCompanyCodes" asp-for="AllowedCompanyCodes" class="form-control form-control-sm" placeholder="e.g. C01" /></div>
+    <div class="col-md-2"><label class="form-label" for="MaxAmount">Max Amount</label><input id="MaxAmount" asp-for="MaxAmount" type="number" step="0.01" min="0" class="form-control form-control-sm" placeholder="Unlimited" /></div>
+    <div class="col-md-2"><label class="form-check"><input type="checkbox" class="form-check-input" asp-for="AllowConflicts" /> Allow SoD conflict</label></div>
+    <div class="col-md-4 d-flex gap-1">
+        <button class="btn btn-sm btn-outline-secondary" asp-page-handler="Lookup" type="submit" formnovalidate>Show</button>
+        <button class="btn btn-sm btn-primary" asp-page-handler="Assign" type="submit">Assign</button>
+        <button class="btn btn-sm btn-outline-danger" asp-page-handler="Revoke" type="submit">Revoke</button>
+    </div>
+</form>
+@if (Model.UserPositions.Count > 0) { <p class="mt-2 mb-0">Current positions: @string.Join(", ", Model.UserPositions)</p> }
+<p class="text-muted small mt-2 mb-0">Admin and Super User ranks are never restricted by positions. Users with no position keep their rank-based access.</p>
+</div></div>
+
+<div class="card mb-4"><div class="card-body">
+<h5>Periodic Access Review &amp; Recertification</h5>
+<p class="text-muted">Active position assignments across this tenant. Expired, unreviewed, or SoD-conflicting items are highlighted for certification or revocation.</p>
+@if (Model.ReviewItems.Count == 0)
+{
+    <p class="text-muted mb-0">No active position assignments yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead><tr><th>User</th><th>Position</th><th>Validity (UTC)</th><th>Status</th><th>SoD</th><th>Last Reviewed</th><th>Actions</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.ReviewItems)
+        {
+            <tr class="@(item.IsExpired || item.UserConflicts.Count > 0 ? "table-warning" : "")">
+                <td><code>@item.UserId</code></td>
+                <td>@item.PositionCode</td>
+                <td>@(item.ValidFromUtc?.ToString("yyyy-MM-dd") ?? "∞") → @(item.ValidToUtc?.ToString("yyyy-MM-dd") ?? "∞")</td>
+                <td>
+                    @if (item.IsExpired) { <span class="badge bg-danger">Expired</span> }
+                    else if (item.IsNotYetActive) { <span class="badge bg-secondary">Scheduled</span> }
+                    else if (item.NeedsReview) { <span class="badge bg-warning text-dark">Needs Review</span> }
+                    else { <span class="badge bg-success">Certified</span> }
+                </td>
+                <td>@(item.UserConflicts.Count == 0 ? "OK" : $"{item.UserConflicts.Count} conflict(s)")</td>
+                <td>@(item.LastReviewedAtUtc.HasValue ? $"{item.LastReviewedAtUtc:yyyy-MM-dd} ({item.LastReviewedBy})" : "Never")</td>
+                <td class="d-flex gap-1">
+                    <form method="post" asp-page-handler="Certify" class="d-inline">
+                        <input type="hidden" name="assignmentId" value="@item.AssignmentId" />
+                        <button type="submit" class="btn btn-sm btn-outline-success">Certify</button>
+                    </form>
+                    <form method="post" asp-page-handler="RevokeItem" class="d-inline">
+                        <input type="hidden" name="userId" value="@item.UserId" />
+                        <input type="hidden" name="positionCode" value="@item.PositionCode" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}
+</div></div>
+
+<div class="card"><div class="card-body">
+<h5>Segregation-of-duties check</h5>
+<p class="text-muted">Tick the positions one person would hold to see whether they conflict.</p>
+<form method="post" asp-page-handler="Check">
+    <div class="row">
+    @foreach (var p in Model.Positions)
+    {
+        <div class="col-md-3"><label class="form-check">
+            <input type="checkbox" class="form-check-input" name="Selected" value="@p.Code" checked="@Model.Selected.Contains(p.Code)" /> @p.Name</label></div>
+    }
+    </div>
+    <button class="btn btn-primary btn-sm mt-2" type="submit">Check conflicts</button>
+</form>
+@if (Model.Conflicts != null)
+{
+    if (Model.Conflicts.Count == 0) { <div class="alert alert-success mt-3" role="status">No segregation-of-duties conflicts.</div> }
+    else
+    {
+        <div class="alert alert-danger mt-3" role="alert"><strong>@Model.Conflicts.Count conflict(s):</strong>
+        <ul class="mb-0">@foreach (var c in Model.Conflicts) { <li><code>@c.RuleId</code> @c.Reason (@string.Join(", ", c.Positions))</li> }</ul></div>
+    }
+}
+</div></div>

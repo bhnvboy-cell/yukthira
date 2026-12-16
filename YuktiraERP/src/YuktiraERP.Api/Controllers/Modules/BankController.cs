@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using YuktiraERP.Api.Filters;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Security;
 
 namespace YuktiraERP.Api.Controllers.Modules;
 
 [ApiController]
 [Route("api/v1/fi/bank")]
 [Authorize]
+[RequireAuthority("FI", Authority.Display)]
 public class BankController : ControllerBase
 {
     private readonly IBankService _bankService;
@@ -18,6 +21,7 @@ public class BankController : ControllerBase
 
     [HttpPost("statement/import")]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("FI", Authority.Create)]
     public async Task<IActionResult> ImportStatement(IFormFile file, [FromQuery] string format)
     {
         if (file == null || file.Length == 0)
@@ -50,6 +54,7 @@ public class BankController : ControllerBase
 
     [HttpPost("statement/{id:guid}/auto-match")]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("FI", Authority.Change)]
     public async Task<IActionResult> AutoMatch(Guid id)
     {
         var result = await _bankService.AutoMatchAsync(id);
@@ -58,6 +63,7 @@ public class BankController : ControllerBase
 
     [HttpPost("reconcile")]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("FI", Authority.Post)]
     public async Task<IActionResult> Reconcile([FromBody] ReconcileRequest request)
     {
         var result = await _bankService.ReconcileAsync(request.AccountId, request.StatementId, request.MatchedIds);

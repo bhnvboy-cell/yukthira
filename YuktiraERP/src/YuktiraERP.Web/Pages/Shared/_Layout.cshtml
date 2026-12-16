@@ -1,9 +1,30 @@
 @inject YuktiraERP.Core.Interfaces.IModuleCatalog ModuleCatalog
+@{
+    var activeLang = System.Globalization.CultureInfo.CurrentUICulture.Name;
+    if (string.IsNullOrWhiteSpace(activeLang)) { activeLang = "en"; }
+    var isRtl = System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft
+        || activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+    var textDir = isRtl ? "rtl" : "ltr";
+
+    // Standard toolbar opt-in (S2/T1): a page sets ViewData["TCode"] and
+    // ViewData["PageType"] and the layout renders the shared toolbar.
+    YuktiraERP.Core.Domain.UI.TCodePageType? toolbarPageType = null;
+    if (ViewData["PageType"] is string pageTypeName &&
+        Enum.TryParse<YuktiraERP.Core.Domain.UI.TCodePageType>(pageTypeName, ignoreCase: true, out var parsedPageType))
+    {
+        toolbarPageType = parsedPageType;
+    }
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@activeLang" dir="@textDir">
 <head>
+    @if (isRtl)
+    {
+        <link rel="stylesheet" href="~/css/rtl.css" asp-append-version="true" />
+    }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="YuktiraERP Suite - Intelligence Driven Enterprise ERP by NR LABS" />
     <meta name="theme-color" content="#2563eb" />
     <link rel="manifest" href="~/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="~/images/icon.svg" />
@@ -12,11 +33,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/yuktira.css" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/yuktira.css" asp-append-version="true" />
     <script src="~/js/pwa-sync.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
+    <div id="ykPageProgress" class="yk-page-progress" aria-hidden="true"></div>
     <a href="#main-content" class="skip-to-content" id="skipToContent">@L["SkipToContent"]</a>
     <div class="app-layout">
         @if (Context.User?.Identity?.IsAuthenticated == true)
@@ -40,6 +63,8 @@
                             <a href="@m.BaseRoute" class="nav-item" title="@m.Name" aria-label="@m.Name module"><svg class="bi @m.Icon" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#@m.Icon"></use></svg><span class="sidebar-text">@m.Code</span></a>
                         }
                     }
+                    <div class="nav-category sidebar-text" role="presentation">ENTERPRISE 3.2</div>
+                    <a href="/Enterprise" class="nav-item" title="Enterprise 3.2 Command Center" aria-label="Enterprise 3.2 Command Center"><svg class="bi bi-layers" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-layers"></use></svg><span class="sidebar-text">Suite 3.2</span></a>
                 </div>
 
                 <div class="sidebar-footer">
@@ -64,7 +89,7 @@
                         <div class="top-bar-search">
                             <svg class="bi bi-search" aria-hidden="true"><use href="/images/sprite.svg#bi-search"></use></svg>
                             <input type="text" id="globalSearch" placeholder="@L["SearchPlaceholder"]" autocomplete="off" aria-label="Search transactions">
-                            <button type="button" class="top-bar-search-btn" id="globalSearchBtn" title="Execute (Enter)" aria-label="Execute search"><span class="btn-go-text">Go</span><span class="btn-go-enter">&#x23CE;</span></button>
+                            <button type="button" class="top-bar-search-btn" id="globalSearchBtn" title="Execute (Enter)" aria-label="Go: execute search"><span class="btn-go-text">Go</span><span class="btn-go-enter">&#x23CE;</span></button>
                             <div id="globalSearchResults" class="search-results" style="display:none" role="listbox" aria-label="Search results"></div>
                         </div>
                     </div>
@@ -90,7 +115,7 @@
                         </a>
                         <a href="/Dashboard" class="top-bar-icon" title="@L["Home"]" aria-label="@L["Home"]"><svg class="bi bi-grid-3x3-gap" aria-hidden="true"><use href="/images/sprite.svg#bi-grid-3x3-gap"></use></svg></a>
                         <a href="/Settings" class="top-bar-icon" title="@L["Settings"]" aria-label="@L["Settings"]"><svg class="bi bi-gear" aria-hidden="true"><use href="/images/sprite.svg#bi-gear"></use></svg></a>
-                        <form asp-controller="Home" asp-action="SetLanguage" method="post" class="top-bar-icon lang-form" style="margin:0;display:inline-flex">
+                        <form action="/set-language" method="post" class="top-bar-icon lang-form" style="margin:0;display:inline-flex">
                             <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
                             <select name="culture" onchange="this.form.submit()" class="lang-select" title="@L["SelectLanguage"]" aria-label="@L["SelectLanguage"]">
                                 <option value="en" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")">EN</option>
@@ -99,6 +124,7 @@
                                 <option value="te" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "te")">TE</option>
                                 <option value="fr" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr")">FR</option>
                                 <option value="es" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es")">ES</option>
+                                <option value="ar" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar")">AR (العربية)</option>
                             </select>
                         </form>
                         <a href="#" class="top-bar-icon" id="printBtn" title="@L["Print"] (Ctrl+P)" aria-label="@L["Print"]"><svg class="bi bi-printer" aria-hidden="true"><use href="/images/sprite.svg#bi-printer"></use></svg></a>
@@ -106,6 +132,10 @@
                     </div>
                 </header>
                 <main class="app-main" id="main-content" role="main">
+                    @if (toolbarPageType.HasValue)
+                    {
+                        <partial name="_StandardToolbar" model="toolbarPageType.Value" />
+                    }
                     @RenderBody()
                 </main>
             </div>
@@ -113,6 +143,10 @@
         else
         {
             <main class="app-main" style="padding:0 !important;min-height:100vh" id="main-content" role="main">
+                @if (toolbarPageType.HasValue)
+                {
+                    <partial name="_StandardToolbar" model="toolbarPageType.Value" />
+                }
                 @RenderBody()
             </main>
         }
@@ -127,6 +161,17 @@
             locale: '@(System.Globalization.CultureInfo.CurrentCulture.Name)'
         };
     </script>
+    <dialog id="ykCommandPalette" aria-label="Command palette"
+            style="width:min(640px,92vw);border:1px solid var(--yk-color-border, #d7dce7);border-radius:8px;padding:0">
+        <div style="padding:12px">
+            <input type="search" data-palette-input class="form-control" placeholder="Search T-codes, modules, actions…"
+                   aria-label="Search" autocomplete="off" />
+            <ul data-palette-results role="listbox" aria-label="Results"
+                style="list-style:none;margin:8px 0 0;padding:0;max-height:50vh;overflow:auto"></ul>
+            <small class="text-muted d-block mt-2">Enter to open · Esc to close · Ctrl+K to toggle</small>
+        </div>
+    </dialog>
+
     <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script src="~/lib/jquery/jquery.min.js" asp-append-version="true"></script>
     <script src="~/lib/sortablejs/Sortable.min.js" asp-append-version="true"></script>
@@ -488,8 +533,31 @@
 
             resetSessionTimer();
         })();
+
+        // Navigation progress bar + double-submit guard
+        (function() {
+            var bar = document.getElementById('ykPageProgress');
+            if (!bar) return;
+            document.addEventListener('click', function(e) {
+                var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (!a) return;
+                var href = a.getAttribute('href') || '';
+                if (href.startsWith('#') || href.startsWith('javascript:') || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                bar.classList.add('active');
+            });
+            document.addEventListener('submit', function(e) {
+                bar.classList.add('active');
+                var submitter = e.submitter || (e.target && e.target.querySelector ? e.target.querySelector('button[type="submit"], input[type="submit"]') : null);
+                if (submitter && !submitter.classList.contains('yk-submitting')) {
+                    submitter.classList.add('yk-submitting');
+                }
+            });
+            window.addEventListener('pageshow', function() { bar.classList.remove('active'); });
+        })();
     </script>
 
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/command-palette.js" asp-append-version="true"></script>
+    <script src="~/js/a11y-enhance.js" asp-append-version="true"></script>
 </body>
 </html>

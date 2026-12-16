@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using YuktiraERP.Core.Interfaces;
@@ -51,9 +53,8 @@ public class WebhookService : IWebhookService
             timestamp = DateTime.UtcNow
         };
         var json = JsonSerializer.Serialize(envelope);
-        var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-        if (!string.IsNullOrEmpty(hook.SecretKey))
-            content.Headers.Add("X-Webhook-Secret", hook.SecretKey);
+        var content = new StringContent(json, Encoding.UTF8, "application/json");
+        ApplySignatureHeaders(content, hook.SecretKey, json);
 
         try
         {
@@ -105,4 +106,47 @@ public class WebhookService : IWebhookService
     }
 
     public Task<List<string>> GetSupportedEventTypesAsync() => Task.FromResult(_supportedEvents.ToList());
+
+    public static void ApplySignatureHeaders(HttpContent content, string secretKey, string payload, DateTimeOffset? now = null)
+    {
+        if (string.IsNullOrEmpty(secretKey))
+            return;
+
+        var ts = (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds().ToString();
+        var sig = ComputeSignature(secretKey, ts, payload);
+        content.Headers.Add("X-Yuktira-Timestamp", ts);
+        content.Headers.Add("X-Yuktira-Signature", sig);
+    }
+
+    public static string ComputeSignature(string secretKey, string timestamp, string payload)
+    {
+        var keyBytes = Encoding.UTF8.GetBytes(secretKey);
+        var msgBytes = Encoding.UTF8.GetBytes($"{timestamp}.{payload}");
+        var hash = HMACSHA256.HashData(keyBytes, msgBytes);
+        return $"sha256={Convert.ToHexString(hash).ToLowerInvariant()}";
+    }
+
+    public static bool VerifySignature(
+        string secretKey,
+        string timestamp,
+        string payload,
+        string signatureHeader,
+        int replayWindowSeconds = 300,
+        DateTimeOffset? now = null)
+    {
+        if (string.IsNullOrEmpty(secretKey) || string.IsNullOrWhiteSpace(timestamp) || string.IsNullOrWhiteSpace(signatureHeader))
+            return false;
+
+        if (!long.TryParse(timestamp, out var unixSeconds))
+            return false;
+
+        var current = now ?? DateTimeOffset.UtcNow;
+        if (Math.Abs(current.ToUnixTimeSeconds() - unixSeconds) > replayWindowSeconds)
+            return false;
+
+        var expected = ComputeSignature(secretKey, timestamp, payload);
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expected),
+            Encoding.UTF8.GetBytes(signatureHeader.Trim()));
+    }
 }

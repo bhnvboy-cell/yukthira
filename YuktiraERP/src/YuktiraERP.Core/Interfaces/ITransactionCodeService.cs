@@ -17,6 +17,7 @@ public class TransactionCodeDto
     public bool IsSystem { get; set; }
     public string RequiredRole { get; set; } = string.Empty;
     public string Params { get; set; } = "{}";
+    public string PageType { get; set; } = "CreateChange";
     public bool IsFavorite { get; set; }
     public DateTime CreatedAt { get; set; }
 }

@@ -24,6 +24,7 @@ public class LoginResponse
     public string AccessToken { get; set; } = string.Empty;
     public string RefreshToken { get; set; } = string.Empty;
     public DateTime ExpiresAt { get; set; }
+    public bool MustChangePassword { get; set; }
     public UserProfile UserProfile { get; set; } = new();
 }
 
@@ -52,4 +53,5 @@ public interface IAuthService
     Task<MfaSetupResult> SetupMfaAsync(Guid userId);
     Task<bool> VerifyAndEnableMfaAsync(Guid userId, string code);
     Task DisableMfaAsync(Guid userId, string code);
+    Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 }

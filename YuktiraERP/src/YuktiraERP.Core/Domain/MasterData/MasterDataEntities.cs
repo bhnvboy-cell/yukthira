@@ -141,9 +141,20 @@ public enum PartnerType
     Both = 3
 }
 
+/// <summary>Roles a business partner can carry (H5: one master, many roles).</summary>
+public enum PartnerRole
+{
+    Customer = 1,
+    Vendor = 2,
+    Employee = 3,
+    Lead = 4,
+    Contact = 5
+}
+
 public class BusinessPartner : BaseAuditableEntity
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public PartnerType Type { get; set; } = PartnerType.Customer;
@@ -155,6 +166,19 @@ public class BusinessPartner : BaseAuditableEntity
     public bool IsHold { get; set; } = false;
     public string? HoldReason { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+public class BusinessPartnerRole : BaseAuditableEntity
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public Guid BusinessPartnerId { get; set; }
+    public PartnerRole Role { get; set; }
+    /// <summary>Legacy module record this role was derived from (e.g. vendor_masters id).</summary>
+    public string? LegacySource { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    public BusinessPartner? BusinessPartner { get; set; }
 }
 
 public class NumberingSeries : BaseAuditableEntity

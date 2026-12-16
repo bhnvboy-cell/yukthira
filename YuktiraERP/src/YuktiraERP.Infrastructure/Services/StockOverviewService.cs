@@ -42,8 +42,13 @@ public class StockOverviewService : IStockOverviewService
             .Where(s => s.Status == "Active")
             .ToListAsync();
 
-        var materialDict = materials.ToDictionary(m => m.Name, m => m);
-        var plantDict = plants.ToDictionary(p => p.Code, p => p);
+        // Names and codes are not guaranteed unique in master data; first wins.
+        var materialDict = materials
+            .GroupBy(m => m.Name)
+            .ToDictionary(g => g.Key, g => g.First());
+        var plantDict = plants
+            .GroupBy(p => p.Code)
+            .ToDictionary(g => g.Key, g => g.First());
 
         var nodes = new List<StockOverviewNodeDto>();
         var materialNodes = new Dictionary<string, StockOverviewNodeDto>();

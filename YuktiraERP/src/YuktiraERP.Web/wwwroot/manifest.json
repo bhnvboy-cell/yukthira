@@ -1,43 +1,16 @@
 {
-  "name": "Yuktira ERP",
-  "short_name": "Yuktira",
-  "description": "Unified ERP suite - Materials, Sales, Production, Quality, Finance, HR and more",
+  "name": "YuktiraERP Mobile Workspace",
+  "short_name": "YuktiraERP",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
-  "theme_color": "#2563eb",
+  "theme_color": "#0ea5e9",
   "orientation": "any",
-  "lang": "en",
-  "categories": ["business", "productivity", "finance"],
   "icons": [
     {
-      "src": "/images/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/images/icon.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Dashboard",
-      "url": "/Dashboard",
-      "description": "Open dashboard"
-    },
-    {
-      "name": "Sales Orders",
-      "url": "/SD/SalesOrder",
-      "description": "Manage sales orders"
-    },
-    {
-      "name": "Purchase Orders",
-      "url": "/MM/PO",
-      "description": "Manage purchase orders"
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
     }
   ]
 }

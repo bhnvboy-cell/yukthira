@@ -22,4 +22,13 @@ public interface IApprovalService
     Task<bool> EscalateAsync(Guid approvalRequestId);
     Task<List<ApprovalRequestDto>> GetPendingApprovalsAsync(Guid tenantId, Guid userId);
     Task<ApprovalRequestDto?> GetApprovalByIdAsync(Guid id);
+
+    /// <summary>The configured approver for the next level, or null when none is configured.</summary>
+    Task<Guid?> GetNextApproverAsync(Guid approvalRequestId);
+
+    /// <summary>
+    /// Admin assignment of the next approver when none is configured.
+    /// Authorization is enforced server-side via <paramref name="isAdmin"/>.
+    /// </summary>
+    Task<bool> AssignApproverAsync(Guid approvalRequestId, Guid approverId, Guid assignedBy, bool isAdmin);
 }

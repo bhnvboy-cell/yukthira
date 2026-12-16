@@ -3,70 +3,102 @@ using System.Text;
 
 namespace YuktiraERP.Infrastructure.Security;
 
+/// <summary>
+/// Authenticated AES-256-GCM encryption service with key versioning and rotation support.
+/// Backward-compatible decryption for legacy AES-CBC payloads.
+/// </summary>
 public class AesEncryptionService : IEncryptionService
 {
-    private readonly byte[] _key;
+    private readonly IKeyProvider _keyProvider;
 
     public AesEncryptionService(string base64Key)
+        : this(new ConfigurableKeyProvider(ValidateBase64Key256(base64Key)))
     {
-        _key = Convert.FromBase64String(base64Key);
-        if (_key.Length != 32) // AES-256 requires 32 bytes
-            throw new ArgumentException("Encryption key must be 32 bytes (256 bits)");
+    }
+
+    private static string ValidateBase64Key256(string base64Key)
+    {
+        if (string.IsNullOrWhiteSpace(base64Key))
+            throw new ArgumentException("Encryption key cannot be null or empty.", nameof(base64Key));
+        var decoded = Convert.FromBase64String(base64Key);
+        if (decoded.Length != 32)
+            throw new ArgumentException("Encryption key must be 256 bits (32 bytes).", nameof(base64Key));
+        return base64Key;
+    }
+
+    public AesEncryptionService(IKeyProvider keyProvider)
+    {
+        _keyProvider = keyProvider ?? throw new ArgumentNullException(nameof(keyProvider));
     }
 
     public string Encrypt(string plainText)
     {
-        if (string.IsNullOrEmpty(plainText))
-            return string.Empty;
+        if (string.IsNullOrEmpty(plainText)) return string.Empty;
 
-        using var aes = Aes.Create();
-        aes.Key = _key;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
+        var keyId = _keyProvider.GetCurrentKeyId();
+        var key = _keyProvider.GetKey(keyId);
 
-        aes.GenerateIV();
+        var nonce = RandomNumberGenerator.GetBytes(AesGcm.NonceByteSizes.MaxSize); // 12 bytes
+        var plainBytes = Encoding.UTF8.GetBytes(plainText);
+        var cipherBytes = new byte[plainBytes.Length];
+        var tag = new byte[AesGcm.TagByteSizes.MaxSize]; // 16 bytes
 
-        using var encryptor = aes.CreateEncryptor();
-        using var ms = new MemoryStream();
-        using (var cs = new CryptoStream(ms, encryptor, CryptoStreamMode.Write))
-        using (var writer = new StreamWriter(cs))
-        {
-            writer.Write(plainText);
-        }
+        using var aesGcm = new AesGcm(key, AesGcm.TagByteSizes.MaxSize);
+        aesGcm.Encrypt(nonce, plainBytes, cipherBytes, tag);
 
-        var encrypted = ms.ToArray();
-        var result = new byte[aes.IV.Length + encrypted.Length];
-        Buffer.BlockCopy(aes.IV, 0, result, 0, aes.IV.Length);
-        Buffer.BlockCopy(encrypted, 0, result, aes.IV.Length, encrypted.Length);
-
-        return Convert.ToBase64String(result);
+        return $"gcm:{keyId}:{Convert.ToBase64String(nonce)}:{Convert.ToBase64String(tag)}:{Convert.ToBase64String(cipherBytes)}";
     }
 
     public string Decrypt(string cipherText)
     {
-        if (string.IsNullOrEmpty(cipherText))
-            return string.Empty;
+        if (string.IsNullOrEmpty(cipherText)) return string.Empty;
 
-        var buffer = Convert.FromBase64String(cipherText);
+        if (cipherText.StartsWith("gcm:", StringComparison.Ordinal))
+        {
+            var parts = cipherText.Split(':');
+            if (parts.Length != 5)
+                throw new CryptographicException("Invalid AES-GCM payload format.");
 
+            var keyId = parts[1];
+            var nonce = Convert.FromBase64String(parts[2]);
+            var tag = Convert.FromBase64String(parts[3]);
+            var cipherBytes = Convert.FromBase64String(parts[4]);
+            var plainBytes = new byte[cipherBytes.Length];
+
+            var key = _keyProvider.GetKey(keyId);
+            using var aesGcm = new AesGcm(key, AesGcm.TagByteSizes.MaxSize);
+            aesGcm.Decrypt(nonce, cipherBytes, tag, plainBytes);
+            return Encoding.UTF8.GetString(plainBytes);
+        }
+
+        // Legacy AES-CBC fallback for existing encrypted columns prior to Phase 3
+        return DecryptLegacyCbc(cipherText, _keyProvider.GetCurrentKey());
+    }
+
+    public string RotateReEncrypt(string cipherText)
+    {
+        if (string.IsNullOrEmpty(cipherText)) return string.Empty;
+        var plain = Decrypt(cipherText);
+        return Encrypt(plain);
+    }
+
+    private static string DecryptLegacyCbc(string cipherText, byte[] key)
+    {
+        var fullBytes = Convert.FromBase64String(cipherText);
         using var aes = Aes.Create();
-        aes.Key = _key;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
+        aes.Key = key;
+        var ivLen = aes.BlockSize / 8;
+        if (fullBytes.Length <= ivLen)
+            throw new CryptographicException("Invalid legacy AES-CBC payload.");
 
-        var iv = new byte[16];
-        var encrypted = new byte[buffer.Length - 16];
-        Buffer.BlockCopy(buffer, 0, iv, 0, 16);
-        Buffer.BlockCopy(buffer, 16, encrypted, 0, encrypted.Length);
-
+        var iv = new byte[ivLen];
+        var cipher = new byte[fullBytes.Length - ivLen];
+        Buffer.BlockCopy(fullBytes, 0, iv, 0, ivLen);
+        Buffer.BlockCopy(fullBytes, ivLen, cipher, 0, cipher.Length);
         aes.IV = iv;
 
         using var decryptor = aes.CreateDecryptor();
-        using var ms = new MemoryStream(encrypted);
-        using var cs = new CryptoStream(ms, decryptor, CryptoStreamMode.Read);
-        using var reader = new StreamReader(cs);
-        {
-            return reader.ReadToEnd();
-        }
+        var plainBytes = decryptor.TransformFinalBlock(cipher, 0, cipher.Length);
+        return Encoding.UTF8.GetString(plainBytes);
     }
 }

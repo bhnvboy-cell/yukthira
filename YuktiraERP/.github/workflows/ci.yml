@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_DB: yuktira_erp_test
           POSTGRES_USER: postgres
@@ -46,7 +46,17 @@ jobs:
         run: dotnet build YuktiraERP.sln -c Release --no-restore
 
       - name: Test
+        env:
+          YUKTIRA_MIGRATION_TEST_CONNECTION: "Host=127.0.0.1;Port=5432;Database=yuktira_erp_test;Username=postgres;Password=test"
         run: dotnet test YuktiraERP.sln -c Release --no-build --logger trx --results-directory TestResults --collect:"XPlat Code Coverage"
+
+      - name: Migration & RLS integration evidence
+        env:
+          YUKTIRA_MIGRATION_TEST_CONNECTION: "Host=127.0.0.1;Port=5432;Database=yuktira_erp_test;Username=postgres;Password=test"
+        run: |
+          dotnet test YuktiraERP/YuktiraERP.sln -c Release --no-build \
+            --filter "FullyQualifiedName~Wave1SchemaPostgresTests|FullyQualifiedName~SqlMigrationRunnerPostgresTests" \
+            --logger "console;verbosity=normal"
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
@@ -71,3 +81,24 @@ jobs:
           name: webapp
           path: src/YuktiraERP.Web/bin/Release/net10.0/publish/
           retention-days: 7
+
+  ops-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate k6 load harness syntax
+        run: node --check tests/load/yuktira-load.js
+      - name: Validate HA docker compose
+        env:
+          POSTGRES_PASSWORD: test
+        run: docker compose -f YuktiraERP/scripts/docker-compose.ha.yml config > /dev/null
+      - uses: azure/setup-helm@v4
+        with:
+          version: 'v3.16.2'
+      - name: Lint Helm chart
+        run: helm lint deploy/helm/yuktira
+      - name: Render Helm chart
+        run: helm template yuktira deploy/helm/yuktira > /dev/null

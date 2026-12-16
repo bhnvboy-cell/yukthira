@@ -10,5 +10,6 @@ namespace YuktiraERP.Api.Controllers.Modules;
 [Authorize]
 public class VendorController : ModuleCrudControllerBase<VendorEntity>
 {
+    protected override string AuthorityModule => "MD";
     public VendorController(IRepository<VendorEntity, Guid> repo, ITenantContext tenant) : base(repo, tenant) { }
 }
