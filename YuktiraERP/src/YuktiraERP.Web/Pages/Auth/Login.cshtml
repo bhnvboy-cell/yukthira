@@ -13,21 +13,21 @@
     <div class="login-body">
         <form method="post">
             <div class="mb-3">
-                <label class="form-label">Client Number</label>
+                <label asp-for="Input.ClientNumber" class="form-label">Client Number</label>
                 <input asp-for="Input.ClientNumber" class="form-control" placeholder="Enter client number" required />
             </div>
             <div class="mb-3">
-                <label class="form-label">User ID</label>
+                <label asp-for="Input.UserId" class="form-label">User ID</label>
                 <input asp-for="Input.UserId" class="form-control" placeholder="Enter user ID" required />
             </div>
             <div class="mb-3">
-                <label class="form-label">Password</label>
+                <label asp-for="Input.Password" class="form-label">Password</label>
                 <input asp-for="Input.Password" type="password" class="form-control" placeholder="Enter password" required />
             </div>
             <div class="row g-2 mb-3">
                 <div class="col">
-                    <label class="form-label">Language</label>
-                    <select asp-for="Input.Language" class="form-select">
+                    <label asp-for="Input.Language" class="form-label">Language</label>
+                    <select asp-for="Input.Language" class="form-select" aria-label="Language">
                         <option value="EN">English</option>
                         <option value="AR">Arabic</option>
                         <option value="FR">French</option>
@@ -36,8 +36,8 @@
                     </select>
                 </div>
                 <div class="col">
-                    <label class="form-label">System</label>
-                    <select asp-for="Input.System" class="form-select">
+                    <label asp-for="Input.System" class="form-label">System</label>
+                    <select asp-for="Input.System" class="form-select" aria-label="System">
                         <option value="DEV">Development</option>
                         <option value="QA">Quality Assurance</option>
                         <option value="PROD">Production</option>
