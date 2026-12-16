@@ -109,7 +109,23 @@ public class TransactionCodeService : ITransactionCodeService
         ["CRRETURN"] = "/Transactions/Engine/CRRETURN", ["CRINSPECT"] = "/Transactions/Engine/CRINSPECT",
         ["CRUDPOST"] = "/Transactions/Engine/CRUDPOST", ["CRCREDIT"] = "/Transactions/Engine/CRCREDIT",
         ["CRSUPPLY"] = "/Transactions/Engine/CRSUPPLY", ["CRSRET"] = "/Transactions/Engine/CRSRET",
-        ["CRDEBIT"] = "/Transactions/Engine/CRDEBIT"
+        ["CRDEBIT"] = "/Transactions/Engine/CRDEBIT",
+        // SAP GRC / Cloud IAG (access.<root-domain>)
+        ["GRC_ARQ"] = "/Access/RequestWizard", ["SU01R"] = "/Access/RequestWizard",
+        ["GRC_TRK"] = "/Access/RequestTracker", ["SU01T"] = "/Access/RequestTracker",
+        ["GRC_INB"] = "/Access/ApprovalInbox", ["SU01A"] = "/Access/ApprovalInbox",
+        ["GRC_SOD"] = "/Access/SodRules",
+        ["GRC_EAM"] = "/Access/FirefighterConsole",
+        ["GRC_UAR"] = "/Access/UarCampaigns",
+        ["GRC_BRM"] = "/Access/BusinessRoles",
+        // SAP SuccessFactors (talent.<root-domain>)
+        ["SF_EC"] = "/Talent/PeopleProfile",
+        ["SF_RBP"] = "/Talent/PeopleProfile?tab=rbp",
+        ["SF_GM"] = "/Talent/GoalBoard", ["PA46"] = "/Talent/GoalBoard",
+        ["SF_PM"] = "/Talent/AppraisalCalibration", ["PA48"] = "/Talent/AppraisalCalibration",
+        ["SF_CDP"] = "/Talent/DevelopmentPlan", ["PA45"] = "/Talent/DevelopmentPlan",
+        ["SF_LMS"] = "/Talent/LearningTracker", ["PA49"] = "/Talent/LearningTracker",
+        ["SF_SCM"] = "/Talent/AppraisalCalibration?tab=succession", ["PA50"] = "/Talent/AppraisalCalibration?tab=succession"
     };
 
     public TransactionCodeService(YuktiraDbContext db, IModuleCatalog catalog)

@@ -1,0 +1,39 @@
+@page
+@model YuktiraERP.Web.Pages.Access.UarCampaignsModel
+@{
+    ViewData["Title"] = "User Access Review (GRC_UAR)";
+    ViewData["TCode"] = "GRC_UAR";
+}
+<div class="container-fluid py-3">
+    <h4 class="mb-3">Periodic User Access Review (UAR) <span class="badge bg-primary">GRC_UAR</span></h4>
+    @if (!string.IsNullOrEmpty(Model.Message)) { <div class="alert alert-info">@Model.Message</div> }
+
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>User</th><th>Role</th><th>Reviewer</th><th>Decision</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.TargetUserId</td>
+                    <td><span class="badge bg-secondary">@item.RoleCode</span></td>
+                    <td>@item.ReviewerUserId</td>
+                    <td>@item.Decision</td>
+                    <td>
+                        @if (item.Decision == "Pending")
+                        {
+                            <form method="post" class="d-inline-flex gap-1">
+                                <input type="hidden" name="ItemId" value="@item.Id" />
+                                <button type="submit" name="Decision" value="Keep" class="btn btn-sm btn-outline-success">Keep</button>
+                                <button type="submit" name="Decision" value="Revoke" class="btn btn-sm btn-outline-danger">Revoke</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

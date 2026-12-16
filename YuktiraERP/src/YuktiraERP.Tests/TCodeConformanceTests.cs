@@ -28,7 +28,7 @@ public class TCodeConformanceTests
 
         var rows = await svc.GetReportAsync();
 
-        Assert.Equal(172, rows.Count);
+        Assert.Equal(194, rows.Count);
         Assert.All(rows, r => Assert.Equal("Pending", r.Status));
         Assert.All(rows, r => Assert.False(string.IsNullOrEmpty(r.PrimaryAction)));
     }

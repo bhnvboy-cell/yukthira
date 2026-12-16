@@ -1,4 +1,5 @@
 @inject YuktiraERP.Core.Interfaces.IModuleCatalog ModuleCatalog
+@inject Microsoft.Extensions.Options.IOptions<YuktiraERP.Core.MultiPortal.PortalOptions> PortalOpts
 @{
     var activeLang = System.Globalization.CultureInfo.CurrentUICulture.Name;
     if (string.IsNullOrWhiteSpace(activeLang)) { activeLang = "en"; }
@@ -85,6 +86,28 @@
             <div class="app-main-area">
                 <header class="top-bar" role="banner">
                     <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation menu"><svg class="bi bi-list" aria-hidden="true"><use href="/images/sprite.svg#bi-list"></use></svg></button>
+                    @{
+                        var hostStr = Context.Request.Host.Host;
+                        var isSubdomainMode = !string.Equals(hostStr, "localhost", StringComparison.OrdinalIgnoreCase) && !hostStr.StartsWith("127.");
+                        var erpUrl = isSubdomainMode ? PortalOpts.Value.GetBaseUrl(YuktiraERP.Core.MultiPortal.PortalKind.Erp) + "/" : "/";
+                        var talentUrl = isSubdomainMode ? PortalOpts.Value.GetBaseUrl(YuktiraERP.Core.MultiPortal.PortalKind.Talent) + "/Talent/PeopleProfile" : "/Talent/PeopleProfile";
+                        var accessUrl = isSubdomainMode ? PortalOpts.Value.GetBaseUrl(YuktiraERP.Core.MultiPortal.PortalKind.Access) + "/Access/RequestWizard" : "/Access/RequestWizard";
+                    }
+                    <div class="dropdown ms-2 me-2">
+                        <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" type="button" id="fioriAppSwitcher" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Switch Yuktira Portal" title="Switch Portal (ERP / Talent / Access)">
+                            <span style="display:inline-grid;grid-template-columns:repeat(3,4px);gap:2px" aria-hidden="true">
+                                <span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span><span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span><span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span>
+                                <span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span><span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span><span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span>
+                                <span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span><span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span><span style="width:4px;height:4px;background:currentColor;border-radius:1px"></span>
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu shadow-sm" aria-labelledby="fioriAppSwitcher" style="min-width:260px">
+                            <li class="dropdown-header fw-semibold">Yuktira Multi-Portal Suite</li>
+                            <li><a class="dropdown-item py-2" href="@erpUrl"><strong>YuktiraERP</strong><div class="small text-muted">Core ERP · FI/MM/SD/PP/MES/QM</div></a></li>
+                            <li><a class="dropdown-item py-2" href="@talentUrl"><strong>Yuktira Talent</strong><div class="small text-muted">Employee Central · OKRs · 9-Box · LMS</div></a></li>
+                            <li><a class="dropdown-item py-2" href="@accessUrl"><strong>Yuktira Access</strong><div class="small text-muted">GRC ARQ · SoD · Firefighter · UAR</div></a></li>
+                        </ul>
+                    </div>
                     <div class="top-bar-center">
                         <div class="top-bar-search">
                             <svg class="bi bi-search" aria-hidden="true"><use href="/images/sprite.svg#bi-search"></use></svg>

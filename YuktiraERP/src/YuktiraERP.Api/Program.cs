@@ -6,6 +6,7 @@ using System.Text;
 using Prometheus;
 using Serilog;
 using YuktiraERP.Api.Controllers;
+using YuktiraERP.Api.Endpoints;
 using YuktiraERP.Api.GraphQL;
 using YuktiraERP.Api.Middleware;
 using YuktiraERP.Infrastructure;
@@ -221,6 +222,7 @@ app.UseAuthentication();
 // validated JWT "TenantId" claim only, never from a client-controlled header
 // or URL segment. Fail closed: no tenant → no data.
 app.UseMiddleware<TenantMiddleware>();
+app.UseMiddleware<YuktiraERP.Infrastructure.MultiPortal.PortalHostMiddleware>();
 app.UseMiddleware<ApiThrottlingMiddleware>(builder.Configuration.GetValue<int>("Throttling:MaxRequestsPerMinute", 100));
 app.UseMiddleware<AuditMiddleware>();
 app.UseAuthorization();
@@ -239,6 +241,7 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 });
 app.MapMetrics();
 app.MapControllers();
+app.MapMultiPortalEndpoints();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapHub<DashboardHub>("/hubs/dashboard");
 foreach (var webModule in pluginWebModules)

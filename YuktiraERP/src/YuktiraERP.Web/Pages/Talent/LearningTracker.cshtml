@@ -1,0 +1,58 @@
+@page
+@model YuktiraERP.Web.Pages.Talent.LearningTrackerModel
+@{
+    ViewData["Title"] = "Learning & Mandatory Role Qualifications (SF_LMS)";
+    ViewData["TCode"] = "SF_LMS";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Learning Management &amp; Role Qualifications <span class="badge bg-success">SF_LMS</span></h4>
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-outline-secondary" href="/Talent/PeopleProfile">SF_EC</a>
+            <a class="btn btn-outline-secondary" href="/Talent/GoalBoard">SF_GM</a>
+            <a class="btn btn-outline-secondary" href="/Talent/AppraisalCalibration">SF_PM</a>
+            <a class="btn btn-outline-secondary" href="/Access/RequestWizard">Test GRC_ARQ Gate →</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage)) { <div class="alert alert-info">@Model.StatusMessage</div> }
+
+    <form method="post" asp-page-handler="AddCourse" class="card shadow-sm p-3 mb-3">
+        <h6 class="mb-2">Register Mandatory Qualification Course (Wired to GRC_ARQ Hard/Soft Gate)</h6>
+        <div class="row g-2">
+            <div class="col-md-2"><input asp-for="CourseCode" class="form-control form-control-sm" placeholder="Code (GMP-101)" required /></div>
+            <div class="col-md-3"><input asp-for="Title" class="form-control form-control-sm" placeholder="Course Title" required /></div>
+            <div class="col-md-2"><input asp-for="MappedRolesCsv" class="form-control form-control-sm" placeholder="Roles (MM_BUYER)" /></div>
+            <div class="col-md-2">
+                <select asp-for="GateMode" class="form-select form-select-sm" aria-label="GRC Gate Mode">
+                    <option value="HardBlock">HardBlock (Blocks GRC_ARQ)</option>
+                    <option value="GracePeriodWarning">GracePeriodWarning</option>
+                    <option value="Optional">Optional</option>
+                </select>
+            </div>
+            <div class="col-md-1"><input asp-for="ValidityDays" type="number" class="form-control form-control-sm" value="365" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-success w-100">+ Add Course</button></div>
+        </div>
+    </form>
+
+    <div class="table-responsive card shadow-sm mb-4">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Course Code</th><th>Title</th><th>Mapped Roles</th><th>Mapped T-Codes</th><th>GRC Gate Mode</th><th>Validity (Days)</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var c in Model.Courses)
+            {
+                <tr>
+                    <td class="fw-semibold">@c.CourseCode</td>
+                    <td>@c.Title</td>
+                    <td class="small">@c.MappedRoleCodesCsv</td>
+                    <td class="small">@c.MappedTCodesCsv</td>
+                    <td><span class="badge bg-@(c.GateMode == "HardBlock" ? "danger" : "warning text-dark")">@c.GateMode</span></td>
+                    <td>@c.ValidityDays</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

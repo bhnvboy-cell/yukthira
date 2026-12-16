@@ -1,0 +1,84 @@
+@page
+@model YuktiraERP.Web.Pages.Access.RequestWizardModel
+@{
+    ViewData["Title"] = "Access Request Wizard (GRC_ARQ)";
+    ViewData["TCode"] = "GRC_ARQ";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-0">Access Request Management <span class="badge bg-primary">GRC_ARQ</span></h4>
+            <small class="text-muted">Access Request Management (ARM) · MSMP Routing · Inline SoD Simulation &amp; LMS Qualification Gate</small>
+        </div>
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-outline-secondary" href="/Access/RequestTracker">Tracker (GRC_TRK)</a>
+            <a class="btn btn-outline-secondary" href="/Access/ApprovalInbox">Inbox (GRC_INB)</a>
+            <a class="btn btn-outline-secondary" href="/Access/FirefighterConsole">Firefighter (GRC_EAM)</a>
+            <a class="btn btn-outline-secondary" href="/Access/UarCampaigns">UAR (GRC_UAR)</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="alert alert-info">@Model.StatusMessage</div>
+    }
+
+    <form method="post" class="card shadow-sm p-3 mb-3">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="RequestType" class="form-label">Request Type</label>
+                <select asp-for="RequestType" class="form-select">
+                    <option value="AssignRole">Assign Business Role</option>
+                    <option value="NewAccount">New Account</option>
+                    <option value="ChangeAccount">Change Account</option>
+                    <option value="RemoveRole">Remove Role</option>
+                    <option value="ExtendValidity">Extend Validity</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="TargetUserId" class="form-label">Target User ID</label>
+                <input asp-for="TargetUserId" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="RequestedRolesCsv" class="form-label">Business Roles (CSV)</label>
+                <input asp-for="RequestedRolesCsv" class="form-control" placeholder="FIN_AP_CLERK,MM_BUYER" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="RequestedTCodesCsv" class="form-label">T-Codes (CSV)</label>
+                <input asp-for="RequestedTCodesCsv" class="form-control" placeholder="ME21N,FB60" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ValidFromUtc" class="form-label">Valid From</label>
+                <input asp-for="ValidFromUtc" type="date" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ValidToUtc" class="form-label">Valid To</label>
+                <input asp-for="ValidToUtc" type="date" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Justification" class="form-label">Business Justification</label>
+                <input asp-for="Justification" class="form-control" required />
+            </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+            <button type="submit" asp-page-handler="Simulate" class="btn btn-outline-warning">Simulate SoD &amp; LMS</button>
+            <button type="submit" asp-page-handler="Submit" class="btn btn-primary">Submit Access Request</button>
+        </div>
+    </form>
+
+    @if (Model.SimulationResult != null)
+    {
+        <div class="card shadow-sm p-3">
+            <h6>Simulation Result — SoD Risk: <span class="badge bg-@(Model.SimulationResult.HighestRiskLevel is "Critical" or "High" ? "danger" : "success")">@Model.SimulationResult.HighestRiskLevel</span> | LMS Qualification: <span class="badge bg-secondary">@Model.QualificationStatus</span></h6>
+            @if (Model.SimulationResult.Conflicts.Count > 0)
+            {
+                <ul class="mb-0">
+                    @foreach (var c in Model.SimulationResult.Conflicts)
+                    {
+                        <li><strong>@c.RiskId (@c.Severity):</strong> @c.RiskName (@c.FunctionACode vs @c.FunctionBCode)</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>

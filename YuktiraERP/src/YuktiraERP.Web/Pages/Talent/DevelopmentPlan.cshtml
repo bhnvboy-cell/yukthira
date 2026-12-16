@@ -1,0 +1,29 @@
+@page
+@model YuktiraERP.Web.Pages.Talent.DevelopmentPlanModel
+@{
+    ViewData["Title"] = "Career Development Planning (SF_CDP)";
+    ViewData["TCode"] = "SF_CDP";
+}
+<div class="container-fluid py-3">
+    <h4 class="mb-3">Career Development Planning (CDP) <span class="badge bg-success">SF_CDP</span></h4>
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Employee</th><th>Target Position</th><th>Readiness %</th><th>Mentor</th><th>Competency Gaps</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.Plans)
+            {
+                <tr>
+                    <td>@p.EmployeeUserId</td>
+                    <td><span class="badge bg-secondary">@p.TargetPositionCode</span></td>
+                    <td>@p.ReadinessScorePercent.ToString("0.##")%</td>
+                    <td>@(p.MentorUserId ?? "—")</td>
+                    <td class="small">@p.CompetencyGapsJson</td>
+                    <td><span class="badge bg-primary">@p.Status</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

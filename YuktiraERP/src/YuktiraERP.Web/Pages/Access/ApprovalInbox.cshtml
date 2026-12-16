@@ -1,0 +1,40 @@
+@page
+@model YuktiraERP.Web.Pages.Access.ApprovalInboxModel
+@{
+    ViewData["Title"] = "GRC Approval & Mitigation Inbox (GRC_INB)";
+    ViewData["TCode"] = "GRC_INB";
+}
+<div class="container-fluid py-3">
+    <h4 class="mb-3">GRC Approval &amp; Mitigation Inbox <span class="badge bg-primary">GRC_INB</span></h4>
+    @if (!string.IsNullOrEmpty(Model.Message)) { <div class="alert alert-info">@Model.Message</div> }
+
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Request #</th><th>Target</th><th>Stage</th><th>Path</th><th>SoD Risk</th><th>LMS</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.PendingRequests)
+            {
+                <tr>
+                    <td class="fw-semibold">@r.RequestNumber</td>
+                    <td>@r.TargetUserId</td>
+                    <td>@r.CurrentStage</td>
+                    <td>@r.MsmpPath</td>
+                    <td><span class="badge bg-@(r.SodRiskLevel is "Critical" or "High" ? "danger" : "success")">@r.SodRiskLevel</span></td>
+                    <td>@r.QualificationStatus</td>
+                    <td>
+                        <form method="post" class="d-flex gap-1 align-items-center">
+                            <input type="hidden" name="RequestId" value="@r.Id" />
+                            <input type="text" name="MitigatingControlId" class="form-control form-control-sm" placeholder="Mitigating Control ID" style="max-width:160px" />
+                            <button type="submit" name="Decision" value="Approve" class="btn btn-sm btn-success">Approve</button>
+                            <button type="submit" name="Decision" value="Reject" class="btn btn-sm btn-danger">Reject</button>
+                            <button type="submit" name="Decision" value="ReturnForClarification" class="btn btn-sm btn-outline-secondary">Return</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

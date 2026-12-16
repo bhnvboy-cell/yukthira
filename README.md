@@ -6,9 +6,9 @@
 [![CI](https://github.com/bhnvboy-cell/yukthira/actions/workflows/ci.yml/badge.svg)](https://github.com/bhnvboy-cell/yukthira/actions/workflows/ci.yml)
 [![Build](https://img.shields.io/badge/.NET-10.0-512BD4)](#supported-versions)
 [![Database](https://img.shields.io/badge/PostgreSQL-18-336791)](#supported-versions)
-[![Tests](https://img.shields.io/badge/tests-902%20passing-brightgreen)](docs/configuration-and-operations.md#testing-guide)
+[![Tests](https://img.shields.io/badge/tests-913%20passing-brightgreen)](docs/configuration-and-operations.md#testing-guide)
 [![Modules](https://img.shields.io/badge/modules-36-blue)](docs/modules-and-screenshots.md#module-overview)
-[![T-Codes](https://img.shields.io/badge/T--codes-172-blue)](docs/modules-and-screenshots.md#transaction-code-sidebar)
+[![T-Codes](https://img.shields.io/badge/T--codes-194-blue)](docs/modules-and-screenshots.md#transaction-code-sidebar)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 **Version 3.2.3** | **December 2026**
@@ -23,7 +23,7 @@
 
 ## Features at a Glance
 
-- **36 Integrated Modules & 172 Transaction Codes:** Full coverage across MM, SD, WM, PP, QM, PM, FI, CO, HR, CRM, PS, LIMS, BI, AI/ML, Workflow, and Administration.
+- **36 Integrated Modules, 194 Transaction Codes & Multi-Portal Suite:** Full coverage across ERP (`erp.*`), **Yuktira Talent — SuccessFactors** (`talent.*`: Employee Central, Objectives & KPIs, 360° Performance & 9-Box Calibration Matrix, Career Development, LMS), and **Yuktira Access — GRC/IAG** (`access.*`: Access Request MSMP Workflow, SoD Simulation, Firefighter EAM, UAR Recertification) with cross-subdomain SSO and 9-dot App Switcher.
 - **Built-in MESA-11 MES (`Yuktira MES`):** First-class shop-floor execution plugin with OEE, SPC control charts (`Cp`/`Cpk`), edge telemetry ingestion, and outbox-bridged ERP inventory/costing postings.
 - **Double-Entry Finance & Parallel Ledgers:** Enforced balanced Universal Journal (`0L`/`2L`/`TL`), OBYC/VKOA account determination, fiscal period locking, IFRS 15/16, bank reconciliation, FX revaluation, dunning (`F150`), payment runs (`F110`), and regional e-invoicing (ZATCA Phase 2 / GST / PEPPOL).
 - **Canonical Append-Only Stock Ledger & Recursive MRP:** FEFO/FIFO batch depletion, moving-average valuation, multi-hop UOM conversion, multi-level BOM explosion, and event-driven MRP proposals.
@@ -32,7 +32,7 @@
 - **AI, Analytics & Process Industry Engine:** NL2SQL querying, 9 ML forecasting models, AI Vision Quality Gate, DuckDB/Parquet columnar journal analytics, and ESG emissions ledger.
 - **Extensibility & Low-Code:** Topological DAG module loader, Plugin SDK (`IPluginWebModule`), tenant custom fields, BPMN workflow designer, HMAC-signed DEV → QA → PROD configuration transport, and EDI (EDIFACT/X12/AS2/AS4).
 - **Global & Shop-Floor Ready:** 7+ languages including Arabic (`ar`) with automatic RTL layout, PWA offline sync, responsive mobile/tablet UI, and GS1-128 barcode kiosk.
-- **Verified Quality:** **902 automated tests passing** (892 core + 10 MES; 1 live-PG18 migration test skipped when `YUKTIRA_MIGRATION_TEST_CONNECTION` is unset) and **001–104** idempotent SQL migrations.
+- **Verified Quality:** **913 automated tests passing** (903 core + 10 MES; 1 live-PG18 migration test skipped when `YUKTIRA_MIGRATION_TEST_CONNECTION` is unset) and **001–105** idempotent SQL migrations with PostgreSQL 18 Row-Level Security (`app.tenant_id`).
 
 ---
 

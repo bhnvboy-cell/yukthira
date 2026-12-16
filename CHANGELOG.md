@@ -2,6 +2,14 @@
 
 All notable changes to **YuktiraERP** are documented in this file.
 
+## [Unreleased]
+### Added
+- **Multi-Portal Suite (`erp.*`, `talent.*`, `access.*`):** Cross-subdomain Cookie SSO (`.YuktiraERP.SSO` + shared DataProtection key ring), `PortalHostMiddleware` with host-level T-code fencing (`403` + target portal link), 9-dot App Switcher, YARP (`appsettings.ReverseProxy.json`), and Nginx (`nginx/yuktira-portals.conf`).
+- **Event-Driven Identity Provisioning (IPS):** `IdentityProvisioningService` + `HrLifecycleOutboxAdapter` automating Joiner (birthright roles + SCIM 2.0), Mover (grace-period revocation + automated ARQ + default CDP), and Leaver (immediate account lock, session/EAM revocation, ARQ cancellation, SCIM deactivation).
+- **Access Governance (`iam_grc` schema — `GRC_ARQ`, `GRC_TRK`, `GRC_INB`, `GRC_SOD`, `GRC_EAM`, `GRC_UAR`, `GRC_BRM`):** MSMP workflow router (Paths A/B/C), SoD simulation + Mitigating Control validation, Maker-Checker, delegation/detour, SLA escalation, UAR auto-revocation, and EAM controller log reviews (`/api/grc/*` + `/Access/*` Razor UI).
+- **SuccessFactors Talent Suite (`hcm_sf` schema — `SF_EC`, `SF_RBP`, `SF_GM`, `SF_PM`, `SF_CDP`, `SF_LMS`, `SF_SCM`):** Employee Central, RBP target populations, Objectives & KPIs (100% weightage & ≥3-goal rule), 360° Performance Reviews with Rating Matrix (`Outstanding`, `Excellent`, `Strong`, `Meets Expectations`, `Needs Improvement`), Calibration Levels, 3×3 9-Box Matrix, Career Development Plans, LMS mandatory qualification gate on `GRC_ARQ`, and declarative `SfBusinessRuleEngine` (`/api/talent/*` + `/Talent/*` Razor UI).
+- **PostgreSQL 18.4 DDL & Tests:** Migration `105_iam_grc_and_hcm_sf.sql` with strict `ENABLE` + `FORCE ROW LEVEL SECURITY` (`app.tenant_id`), **194** registered T-codes, and `MultiPortalSuiteTests` (**913 passing tests**: 903 core + 10 MES).
+
 ## [3.2.3] — 2026-12-16
 
 ### Added

@@ -1,0 +1,43 @@
+@page
+@model YuktiraERP.Web.Pages.Access.RequestTrackerModel
+@{
+    ViewData["Title"] = "Request Status Tracker (GRC_TRK)";
+    ViewData["TCode"] = "GRC_TRK";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-0">Access Request Tracker <span class="badge bg-primary">GRC_TRK</span></h4>
+            <small class="text-muted">End-to-End MSMP Workflow Visualizer &amp; SLA Countdown</small>
+        </div>
+        <a class="btn btn-sm btn-primary" href="/Access/RequestWizard">+ New Request (GRC_ARQ)</a>
+    </div>
+
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Request #</th><th>Target User</th><th>MSMP Path</th><th>Current Stage</th><th>Approver</th><th>SoD</th><th>LMS</th><th>Status</th><th>Stages</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Requests)
+            {
+                <tr>
+                    <td class="fw-semibold">@r.RequestNumber</td>
+                    <td>@r.TargetUserId</td>
+                    <td><span class="badge bg-secondary">@r.MsmpPath</span></td>
+                    <td>@r.CurrentStage</td>
+                    <td>@(r.CurrentApproverUserId ?? "—")</td>
+                    <td><span class="badge bg-@(r.SodRiskLevel is "Critical" or "High" ? "danger" : "success")">@r.SodRiskLevel</span></td>
+                    <td>@r.QualificationStatus</td>
+                    <td><span class="badge bg-info text-dark">@r.Status</span></td>
+                    <td class="small">
+                        @string.Join(" → ", r.Stages.Select(s => $"{s.StageName} ({s.Decision})"))
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

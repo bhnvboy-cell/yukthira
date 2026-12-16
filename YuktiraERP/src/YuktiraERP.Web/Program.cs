@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -50,6 +51,16 @@ builder.Services.AddSignalR();
 builder.Services.AddYuktiraInfrastructure(builder.Configuration);
 builder.Services.AddYuktiraAIEngine();
 
+var portalOpts = builder.Configuration.GetSection(YuktiraERP.Core.MultiPortal.PortalOptions.SectionName)
+    .Get<YuktiraERP.Core.MultiPortal.PortalOptions>() ?? new YuktiraERP.Core.MultiPortal.PortalOptions();
+var dpKeyDir = Path.IsPathRooted(portalOpts.DataProtectionKeyPath)
+    ? portalOpts.DataProtectionKeyPath
+    : Path.Combine(AppContext.BaseDirectory, portalOpts.DataProtectionKeyPath);
+Directory.CreateDirectory(dpKeyDir);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dpKeyDir))
+    .SetApplicationName("YuktiraERP.Suite");
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -58,8 +69,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Auth/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.Cookie.Name = ".YuktiraERP.SSO";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
+        if (!string.IsNullOrWhiteSpace(portalOpts.CookieDomain))
+        {
+            options.Cookie.Domain = portalOpts.CookieDomain;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        }
     });
 
 builder.Services.AddAuthorization(options =>
@@ -105,6 +122,7 @@ app.UseAuthentication();
 // validated JWT "TenantId" claim only, never from a client-controlled header
 // or URL segment. Fail closed: no tenant → no data.
 app.UseMiddleware<TenantMiddleware>();
+app.UseMiddleware<YuktiraERP.Infrastructure.MultiPortal.PortalHostMiddleware>();
 app.UseMiddleware<TenantCultureMiddleware>();
 app.UseMiddleware<SecurityGuardMiddleware>();
 app.UseAuthorization();

@@ -168,6 +168,15 @@ services.AddScoped<IAccountDeterminationService, AccountDeterminationService>();
 services.AddScoped<IDocumentLockService, DocumentLockService>();
         services.AddScoped<IUserPositionService, UserPositionService>();
         services.AddScoped<IFirefighterAccessService, FirefighterAccessService>();
+
+        // Multi-Portal Suite: SAP IAS/IPS, SAP GRC/IAG (iam_grc), SAP SuccessFactors (hcm_sf)
+        services.Configure<YuktiraERP.Core.MultiPortal.PortalOptions>(configuration.GetSection(YuktiraERP.Core.MultiPortal.PortalOptions.SectionName));
+        services.AddScoped<YuktiraERP.Core.MultiPortal.IIdentityProvisioningService, YuktiraERP.Infrastructure.MultiPortal.IdentityProvisioningService>();
+        services.AddScoped<IOutboxEventAdapter, YuktiraERP.Infrastructure.MultiPortal.HrLifecycleOutboxAdapter>();
+        services.AddScoped<YuktiraERP.Core.MultiPortal.IGrcGovernanceService, YuktiraERP.Infrastructure.MultiPortal.GrcGovernanceService>();
+        services.AddScoped<YuktiraERP.Core.MultiPortal.ISfBusinessRuleEngine, YuktiraERP.Infrastructure.MultiPortal.SfBusinessRuleEngine>();
+        services.AddScoped<YuktiraERP.Core.MultiPortal.ISuccessFactorsService, YuktiraERP.Infrastructure.MultiPortal.SuccessFactorsService>();
+        services.AddHostedService<YuktiraERP.Infrastructure.MultiPortal.GovernanceBackgroundWorker>();
 services.AddScoped<IStockLedgerService, StockLedgerService>();
 services.AddScoped<IStockMigrationService, StockMigrationService>();
 services.AddScoped<ISchemaReconciler, SchemaReconciler>();

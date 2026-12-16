@@ -1,0 +1,101 @@
+@page
+@model YuktiraERP.Web.Pages.Talent.GoalBoardModel
+@{
+    ViewData["Title"] = "Objectives & KPIs — SuccessFactors Goal Management (SF_GM)";
+    ViewData["TCode"] = "SF_GM";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h4 class="mb-0">Objectives &amp; KPIs <span class="badge bg-success">SF_GM</span></h4>
+            <small class="text-muted">SuccessFactors Goal Management · Cascading Company → Department → Team → Individual OKRs &amp; KPIs</small>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary" href="/Talent/PeopleProfile">Employee Central</a>
+                <a class="btn btn-success" href="/Talent/GoalBoard">Objectives &amp; KPIs</a>
+                <a class="btn btn-outline-secondary" href="/Talent/AppraisalCalibration">Performance &amp; Calibration</a>
+                <a class="btn btn-outline-secondary" href="/Talent/DevelopmentPlan">Career Dev</a>
+                <a class="btn btn-outline-secondary" href="/Talent/LearningTracker">Learning</a>
+            </div>
+            <form method="post" asp-page-handler="SubmitPlan" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-primary">Validate &amp; Submit Plan</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-2 mb-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm"><div class="card-body py-2">
+                <div class="small text-muted">Total Objectives &amp; KPIs</div>
+                <div class="fs-5 fw-bold">@Model.Goals.Count</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-@(Model.TotalWeightage == 100m ? "success" : "warning")"><div class="card-body py-2">
+                <div class="small text-muted">Total Weightage (Target: 100%)</div>
+                <div class="fs-5 fw-bold text-@(Model.TotalWeightage == 100m ? "success" : "warning")">@Model.TotalWeightage.ToString("0.##")%</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm"><div class="card-body py-2">
+                <div class="small text-muted">Weighted KPI Achievement</div>
+                <div class="fs-5 fw-bold">@Model.WeightedAchievement.ToString("0.##")%</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm"><div class="card-body py-2">
+                <div class="small text-muted">Projected Rating Band</div>
+                <div class="fs-6 fw-bold"><span class="badge bg-@Model.ProjectedBandColor">@Model.ProjectedRatingBand</span></div>
+            </div></div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ValidationMessage)) { <div class="alert alert-info">@Model.ValidationMessage</div> }
+
+    <form method="post" asp-page-handler="AddGoal" class="card shadow-sm p-3 mb-3">
+        <h6 class="mb-2">Add Objective / KPI</h6>
+        <div class="row g-2">
+            <div class="col-md-2"><input asp-for="OwnerUserId" class="form-control form-control-sm" placeholder="Employee User ID" /></div>
+            <div class="col-md-2">
+                <select asp-for="CascadeLevel" class="form-select form-select-sm" aria-label="Cascade Level">
+                    <option value="Company">Company</option>
+                    <option value="Department">Department</option>
+                    <option value="Team">Team</option>
+                    <option value="Individual" selected>Individual</option>
+                </select>
+            </div>
+            <div class="col-md-3"><input asp-for="Title" class="form-control form-control-sm" placeholder="Objective / KPI Title" required /></div>
+            <div class="col-md-2"><input asp-for="MetricTarget" class="form-control form-control-sm" placeholder="KPI Target (e.g. 98% OTIF)" /></div>
+            <div class="col-md-1"><input asp-for="WeightagePercent" type="number" step="0.5" class="form-control form-control-sm" placeholder="Wt %" required /></div>
+            <div class="col-md-1"><input asp-for="ProgressPercent" type="number" step="1" class="form-control form-control-sm" placeholder="Ach %" /></div>
+            <div class="col-md-1"><button type="submit" class="btn btn-sm btn-success w-100">+ Add</button></div>
+        </div>
+    </form>
+
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Employee</th><th>Level</th><th>Objective / KPI</th><th>KPI Target</th><th>Weight %</th><th style="min-width:150px">Achievement</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var g in Model.Goals)
+            {
+                <tr>
+                    <td class="fw-semibold">@g.OwnerUserId</td>
+                    <td><span class="badge bg-secondary">@g.CascadeLevel</span></td>
+                    <td>@g.Title</td>
+                    <td class="small">@g.MetricTarget</td>
+                    <td>@g.WeightagePercent.ToString("0.##")%</td>
+                    <td>
+                        <div class="progress" style="height:18px">
+                            <div class="progress-bar bg-@(g.ProgressPercent >= 85 ? "success" : g.ProgressPercent >= 65 ? "primary" : "warning")" role="progressbar" style="width:@Math.Min(100, g.ProgressPercent)%">@g.ProgressPercent.ToString("0")%</div>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-@(g.Status == "Completed" ? "success" : g.Status == "Behind" ? "warning text-dark" : "primary")">@g.Status</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

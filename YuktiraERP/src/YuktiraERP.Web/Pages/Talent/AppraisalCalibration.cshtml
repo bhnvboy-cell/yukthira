@@ -1,0 +1,206 @@
+@page
+@using YuktiraERP.Web.Pages.Talent
+@model AppraisalCalibrationModel
+@{
+    ViewData["Title"] = "Performance Review, Rating Matrix & Calibration — SuccessFactors (SF_PM)";
+    ViewData["TCode"] = "SF_PM";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h4 class="mb-0">Performance Review, Rating Matrix &amp; Calibration <span class="badge bg-success">SF_PM</span></h4>
+            <small class="text-muted">SuccessFactors Performance &amp; Calibration · Objectives/KPIs (60%) + Competencies (40%) · Rating Scale &amp; 9-Box Matrix</small>
+        </div>
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-outline-secondary" href="/Talent/PeopleProfile">Employee Central</a>
+            <a class="btn btn-outline-secondary" href="/Talent/GoalBoard">Objectives &amp; KPIs</a>
+            <a class="btn btn-success" href="/Talent/AppraisalCalibration">Performance &amp; Calibration</a>
+            <a class="btn btn-outline-secondary" href="/Talent/DevelopmentPlan">Career Dev</a>
+            <a class="btn btn-outline-secondary" href="/Talent/LearningTracker">Learning</a>
+        </div>
+    </div>
+
+    <!-- Performance Rating Distribution Summary -->
+    <div class="row g-2 mb-3">
+        <div class="col-md-2">
+            <div class="card shadow-sm border-success"><div class="card-body py-2 text-center">
+                <div class="small text-muted">Outstanding (90–100)</div>
+                <div class="fs-4 fw-bold text-success">@Model.OutstandingCount</div>
+            </div></div>
+        </div>
+        <div class="col-md-2">
+            <div class="card shadow-sm border-primary"><div class="card-body py-2 text-center">
+                <div class="small text-muted">Excellent (80–89)</div>
+                <div class="fs-4 fw-bold text-primary">@Model.ExcellentCount</div>
+            </div></div>
+        </div>
+        <div class="col-md-2">
+            <div class="card shadow-sm border-info"><div class="card-body py-2 text-center">
+                <div class="small text-muted">Strong (70–79)</div>
+                <div class="fs-4 fw-bold text-info">@Model.StrongCount</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-secondary"><div class="card-body py-2 text-center">
+                <div class="small text-muted">Meets Expectations (60–69)</div>
+                <div class="fs-4 fw-bold text-secondary">@Model.MeetsCount</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-danger"><div class="card-body py-2 text-center">
+                <div class="small text-muted">Needs Improvement (&lt; 60)</div>
+                <div class="fs-4 fw-bold text-danger">@Model.NeedsImprovementCount</div>
+            </div></div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage)) { <div class="alert alert-info">@Model.StatusMessage</div> }
+
+    <!-- Employee Review & Calibration Input Form -->
+    <form method="post" class="card shadow-sm p-3 mb-4">
+        <h6 class="mb-2">Employee 360° Performance Review &amp; Calibration</h6>
+        <div class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Employee User ID</label>
+                <input asp-for="EmployeeUserId" class="form-control form-control-sm" placeholder="e.g. sara.ali" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Objectives &amp; KPIs (60%)</label>
+                <input asp-for="GoalScore" type="number" min="0" max="100" step="0.5" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Competencies (40%)</label>
+                <input asp-for="CompetencyScore" type="number" min="0" max="100" step="0.5" class="form-control form-control-sm" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Potential</label>
+                <select asp-for="PotentialRating" class="form-select form-select-sm" aria-label="Potential Rating">
+                    <option value="High">High Potential</option>
+                    <option value="Medium">Medium Potential</option>
+                    <option value="Low">Low Potential</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Calibration Level</label>
+                <select asp-for="CalibrationLevel" class="form-select form-select-sm" aria-label="Calibration Level">
+                    <option value="SelfEvaluation">L1 · Self-Evaluation</option>
+                    <option value="ManagerReview">L2 · Manager Review</option>
+                    <option value="DeptCalibration">L3 · Dept Calibration</option>
+                    <option value="ExecCalibration" selected>L4 · Exec Calibration</option>
+                    <option value="Finalized">L5 · Finalized</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Self / Peer / Mgr (1–5)</label>
+                <div class="input-group input-group-sm">
+                    <input asp-for="SelfRating" type="number" step="0.1" min="1" max="5" class="form-control" title="Self Rating" />
+                    <input asp-for="Peer360Rating" type="number" step="0.1" min="1" max="5" class="form-control" title="Peer 360 Rating" />
+                    <input asp-for="ManagerRating" type="number" step="0.1" min="1" max="5" class="form-control" title="Manager Rating" />
+                </div>
+            </div>
+            <div class="col-md-10">
+                <input asp-for="Comments" class="form-control form-control-sm" placeholder="Calibration &amp; performance review summary notes..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-success w-100">Save &amp; Calibrate</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Visual 3x3 Performance x Potential Calibration Matrix -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+            <span>Performance × Potential Calibration Matrix (9-Box)</span>
+            <small class="text-muted">Columns: Needs Improvement (&lt;65) | Strong / Excellent (65–84) | Outstanding (85+)</small>
+        </div>
+        <div class="card-body">
+            @{
+                int[][] rows = [[7, 8, 9], [4, 5, 6], [1, 2, 3]];
+                string[] rowLabels = ["High Potential", "Medium Potential", "Low Potential"];
+                var lookup = Model.NineBox.ToDictionary(c => c.Cell);
+            }
+            @for (int r = 0; r < 3; r++)
+            {
+                <div class="row g-2 mb-2 align-items-stretch">
+                    <div class="col-md-2 d-flex align-items-center justify-content-center bg-light rounded fw-semibold small text-center p-2">
+                        @rowLabels[r]
+                    </div>
+                    @foreach (var cellNum in rows[r])
+                    {
+                        var cell = lookup.GetValueOrDefault(cellNum);
+                        var bgClass = cellNum == 9 ? "border-success bg-success-subtle"
+                            : cellNum is 6 or 8 ? "border-primary bg-primary-subtle"
+                            : cellNum is 3 or 5 or 7 ? "border-info"
+                            : cellNum == 1 ? "border-danger bg-danger-subtle"
+                            : "border-warning";
+                        <div class="col-md">
+                            <div class="card h-100 @bgClass">
+                                <div class="card-body p-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-semibold small">Box @cellNum · @(cell?.Label ?? "")</span>
+                                        <span class="badge bg-dark">@(cell?.Count ?? 0)</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @if (cell != null && cell.EmployeeUserIds.Count > 0)
+                                        {
+                                            foreach (var emp in cell.EmployeeUserIds)
+                                            {
+                                                <span class="badge bg-white text-dark border">@emp</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">—</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Detailed Employee Performance Review Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-light fw-semibold">Employee Performance Reviews &amp; Calibration Status</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Employee</th>
+                        <th>Objectives/KPIs (60%)</th>
+                        <th>Competencies (40%)</th>
+                        <th>Final Score</th>
+                        <th>Performance Rating</th>
+                        <th>360° (Self / Peer / Mgr)</th>
+                        <th>Potential</th>
+                        <th>9-Box</th>
+                        <th>Calibration Level</th>
+                        <th>Review Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var rev in Model.Reviews)
+                {
+                    var band = AppraisalCalibrationModel.GetRatingBand(rev.WeightedFinalScore);
+                    var color = AppraisalCalibrationModel.GetRatingColor(rev.WeightedFinalScore);
+                    <tr>
+                        <td class="fw-semibold">@rev.EmployeeUserId</td>
+                        <td>@rev.GoalScore.ToString("0.#")%</td>
+                        <td>@rev.CompetencyScore.ToString("0.#")%</td>
+                        <td class="fw-bold">@rev.WeightedFinalScore.ToString("0.#")%</td>
+                        <td><span class="badge bg-@color">@band</span></td>
+                        <td class="small">@rev.SelfRating.ToString("0.0") / @rev.Peer360AvgRating.ToString("0.0") / @rev.ManagerRating.ToString("0.0")</td>
+                        <td>@rev.PotentialRating</td>
+                        <td><span class="badge bg-dark">Box @rev.NineBoxCell</span></td>
+                        <td><span class="badge bg-secondary">@rev.Status</span></td>
+                        <td class="small">@rev.Comments</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

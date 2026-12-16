@@ -1,0 +1,78 @@
+@page
+@model YuktiraERP.Web.Pages.Talent.PeopleProfileModel
+@{
+    ViewData["Title"] = "Employee Central & Org Chart (SF_EC)";
+    ViewData["TCode"] = "SF_EC";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-0">Employee Central &amp; People Profile <span class="badge bg-success">SF_EC</span></h4>
+            <small class="text-muted">SuccessFactors Employee Central · Effective-Dated Org Hierarchy · Automated Joiner / Mover / Leaver Provisioning</small>
+        </div>
+        <div class="btn-group btn-group-sm">
+            <a class="btn btn-success" href="/Talent/PeopleProfile">Employee Central (SF_EC)</a>
+            <a class="btn btn-outline-secondary" href="/Talent/GoalBoard">Goals (SF_GM)</a>
+            <a class="btn btn-outline-secondary" href="/Talent/AppraisalCalibration">360° &amp; 9-Box (SF_PM)</a>
+            <a class="btn btn-outline-secondary" href="/Talent/DevelopmentPlan">Career Dev (SF_CDP)</a>
+            <a class="btn btn-outline-secondary" href="/Talent/LearningTracker">LMS (SF_LMS)</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="alert alert-info">@Model.StatusMessage</div>
+    }
+
+    <form method="post" asp-page-handler="Hire" class="card shadow-sm p-3 mb-3">
+        <h6 class="mb-2">Hire Employee (Joiner → Triggers Identity Provisioning &amp; SCIM 2.0)</h6>
+        <div class="row g-2">
+            <div class="col-md-2"><input asp-for="EmployeeNumber" class="form-control form-control-sm" placeholder="Emp # (EMP-101)" required /></div>
+            <div class="col-md-2"><input asp-for="UserId" class="form-control form-control-sm" placeholder="User ID (sara.ali)" required /></div>
+            <div class="col-md-2"><input asp-for="FullName" class="form-control form-control-sm" placeholder="Full Name" required /></div>
+            <div class="col-md-2"><input asp-for="Email" type="email" class="form-control form-control-sm" placeholder="Email" required /></div>
+            <div class="col-md-2"><input asp-for="PositionCode" class="form-control form-control-sm" placeholder="Position (POS_BUYER)" required /></div>
+            <div class="col-md-2"><input asp-for="Department" class="form-control form-control-sm" placeholder="Department" /></div>
+            <div class="col-md-2"><input asp-for="WorkLocation" class="form-control form-control-sm" placeholder="Location (Riyadh)" /></div>
+            <div class="col-md-2"><input asp-for="ManagerUserId" class="form-control form-control-sm" placeholder="Manager User ID" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-success w-100">+ Hire Employee</button></div>
+        </div>
+    </form>
+
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Emp #</th><th>User ID</th><th>Full Name</th><th>Position</th><th>Department</th><th>Location</th><th>Manager</th><th>Status</th><th>Lifecycle Actions</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var e in Model.Profiles)
+            {
+                <tr>
+                    <td class="fw-semibold">@e.EmployeeNumber</td>
+                    <td>@e.UserId</td>
+                    <td>@e.FullName</td>
+                    <td><span class="badge bg-secondary">@e.PositionCode</span></td>
+                    <td>@e.Department</td>
+                    <td>@e.WorkLocation</td>
+                    <td>@(e.ManagerUserId ?? "—")</td>
+                    <td><span class="badge bg-@(e.EmploymentStatus == "Active" ? "success" : "danger")">@e.EmploymentStatus</span></td>
+                    <td>
+                        @if (e.EmploymentStatus == "Active")
+                        {
+                            <form method="post" asp-page-handler="Promote" class="d-inline-flex gap-1 me-1">
+                                <input type="hidden" name="targetUserId" value="@e.UserId" />
+                                <input type="text" name="newPositionCode" class="form-control form-control-sm" placeholder="New Position" style="width:120px" required />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Move</button>
+                            </form>
+                            <form method="post" asp-page-handler="Terminate" class="d-inline">
+                                <input type="hidden" name="targetUserId" value="@e.UserId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Terminate</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

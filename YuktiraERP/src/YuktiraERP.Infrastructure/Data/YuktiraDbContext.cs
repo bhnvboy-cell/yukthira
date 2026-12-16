@@ -543,6 +543,29 @@ public class YuktiraDbContext : DbContext
     public DbSet<StepUpChallengeEntity> StepUpChallenges => Set<StepUpChallengeEntity>();
     public DbSet<ScimResourceEntity> ScimResources => Set<ScimResourceEntity>();
 
+    // Multi-Portal Suite: iam_grc (SAP GRC / Cloud IAG)
+    public DbSet<GrcAccessRequestEntity> GrcAccessRequests => Set<GrcAccessRequestEntity>();
+    public DbSet<GrcAccessRequestStageEntity> GrcAccessRequestStages => Set<GrcAccessRequestStageEntity>();
+    public DbSet<GrcSodRuleEntity> GrcSodRules => Set<GrcSodRuleEntity>();
+    public DbSet<GrcMitigatingControlEntity> GrcMitigatingControls => Set<GrcMitigatingControlEntity>();
+    public DbSet<GrcBusinessRoleEntity> GrcBusinessRoles => Set<GrcBusinessRoleEntity>();
+    public DbSet<GrcUarCampaignEntity> GrcUarCampaigns => Set<GrcUarCampaignEntity>();
+    public DbSet<GrcUarReviewItemEntity> GrcUarReviewItems => Set<GrcUarReviewItemEntity>();
+    public DbSet<GrcFirefighterLogReviewEntity> GrcFirefighterLogReviews => Set<GrcFirefighterLogReviewEntity>();
+    public DbSet<GrcAuditLogEntity> GrcAuditLogs => Set<GrcAuditLogEntity>();
+
+    // Multi-Portal Suite: hcm_sf (SAP SuccessFactors)
+    public DbSet<SfEmployeeProfileEntity> SfEmployeeProfiles => Set<SfEmployeeProfileEntity>();
+    public DbSet<SfRbpRuleEntity> SfRbpRules => Set<SfRbpRuleEntity>();
+    public DbSet<SfGoalEntity> SfGoals => Set<SfGoalEntity>();
+    public DbSet<SfPerformanceReviewEntity> SfPerformanceReviews => Set<SfPerformanceReviewEntity>();
+    public DbSet<SfDevelopmentPlanEntity> SfDevelopmentPlans => Set<SfDevelopmentPlanEntity>();
+    public DbSet<SfLmsCourseEntity> SfLmsCourses => Set<SfLmsCourseEntity>();
+    public DbSet<SfLmsCompletionEntity> SfLmsCompletions => Set<SfLmsCompletionEntity>();
+    public DbSet<SfSuccessionPlanEntity> SfSuccessionPlans => Set<SfSuccessionPlanEntity>();
+    public DbSet<SfBusinessRuleEntity> SfBusinessRules => Set<SfBusinessRuleEntity>();
+    public DbSet<SfAuditLogEntity> SfAuditLogs => Set<SfAuditLogEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureEntities(modelBuilder);
@@ -551,6 +574,7 @@ public class YuktiraDbContext : DbContext
         modelBuilder.ApplyPhase4Configurations();
         modelBuilder.ApplyEnterpriseReadinessConfigurations();
         modelBuilder.ApplyWave2DepthConfigurations();
+        modelBuilder.ConfigureMultiPortalEntities();
         ApplyLegacyInsertDefaults(modelBuilder);
         base.OnModelCreating(modelBuilder);
     }
