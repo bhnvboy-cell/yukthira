@@ -9,6 +9,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
     <ProjectReference Include="..\YuktiraERP.Mes.Core\YuktiraERP.Mes.Core.csproj" />
     <ProjectReference Include="..\..\..\YuktiraERP.Core\YuktiraERP.Core.csproj" />
     <ProjectReference Include="..\..\..\YuktiraERP.Infrastructure\YuktiraERP.Infrastructure.csproj" />
