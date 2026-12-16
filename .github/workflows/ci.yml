@@ -151,6 +151,19 @@ jobs:
 
   accessibility-a11y:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: yuktira_erp_a11y
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -163,15 +176,19 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__YuktiraDb: "Host=127.0.0.1;Port=5432;Database=yuktira_erp_a11y;Username=postgres;Password=test"
+          Jwt__Secret: "CiA11yOnlyJwtSecretKeyMinimum32Chars!"
         run: |
           npm install -g @axe-core/cli
           dotnet build YuktiraERP/src/YuktiraERP.Web/YuktiraERP.Web.csproj -c Release
           nohup dotnet run --project YuktiraERP/src/YuktiraERP.Web/YuktiraERP.Web.csproj --no-build -c Release --urls http://127.0.0.1:5001 > /tmp/web.log 2>&1 &
           WEB_PID=$!
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5001/Auth/Login > /dev/null; then break; fi
+          READY=0
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:5001/Auth/Login > /dev/null; then READY=1; break; fi
             sleep 1
           done
+          if [ "$READY" -ne 1 ]; then cat /tmp/web.log; exit 1; fi
           DRIVER_PATH="${CHROMEWEBDRIVER}/chromedriver"
           if [ ! -x "$DRIVER_PATH" ]; then DRIVER_PATH="$(which chromedriver || true)"; fi
           axe http://127.0.0.1:5001/Auth/Login --tags wcag2a,wcag2aa,wcag21aa --chromedriver-path "$DRIVER_PATH" --exit
@@ -189,7 +206,7 @@ jobs:
       - name: Generate CycloneDX SBOM & SHA-256 Checksums
         run: |
           dotnet tool install --global CycloneDX
-          dotnet CycloneDX YuktiraERP/YuktiraERP.sln -o sbom -j
+          dotnet CycloneDX YuktiraERP/YuktiraERP.sln -o sbom
           sha256sum sbom/* > sbom/SHA256SUMS.txt
       - name: Upload SBOM Artifact
         uses: actions/upload-artifact@v4
