@@ -1,0 +1,43 @@
+@using YuktiraERP.Core.Domain.UI
+@inject YuktiraERP.Core.Interfaces.ITCodeConformanceService? Conformance
+@model TCodePageType
+@{
+    var applicationButtons = StandardButtonCatalog.ForPageType(Model);
+    var primary = StandardButtonCatalog.PrimaryAction(Model);
+
+    // Conformance (S7): a page that renders this partial declares the rendered
+    // button set for its T-code (ViewData["TCode"]).
+    var tcode = ViewData["TCode"] as string;
+    if (!string.IsNullOrWhiteSpace(tcode) && Conformance != null)
+    {
+        Conformance.RegisterImplementedButtons(tcode,
+            StandardButtonCatalog.StandardToolbar.Select(b => b.Code).Concat(applicationButtons.Select(b => b.Code)));
+    }
+}
+<div class="yk-toolbar" role="toolbar" aria-label="Standard toolbar">
+    @foreach (var button in StandardButtonCatalog.StandardToolbar)
+    {
+        <button type="button" class="yk-btn" data-button-code="@button.Code"
+                title="@button.Name (@button.Shortcut)" aria-keyshortcuts="@button.Shortcut">
+            <i class="bi @button.Icon" aria-hidden="true"></i>
+            <span>@button.Name</span>
+        </button>
+    }
+</div>
+@if (applicationButtons.Count > 0)
+{
+    <div class="yk-toolbar" role="toolbar" aria-label="Application toolbar">
+        @foreach (var button in applicationButtons)
+        {
+            <button type="button"
+                    class="yk-btn @(button.Code == primary ? "yk-btn--primary" : "")"
+                    data-button-code="@button.Code"
+                    data-protected="@button.IsProtected.ToString().ToLowerInvariant()"
+                    title="@button.Name @(string.IsNullOrEmpty(button.Shortcut) ? "" : $"({button.Shortcut})")"
+                    aria-keyshortcuts="@button.Shortcut">
+                <i class="bi @button.Icon" aria-hidden="true"></i>
+                <span>@button.Name</span>
+            </button>
+        }
+    </div>
+}

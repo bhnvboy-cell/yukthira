@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using YuktiraERP.Api.Filters;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Security;
 using YuktiraERP.Infrastructure.Data;
 using YuktiraERP.Infrastructure.Data.Entities;
 
@@ -22,6 +24,7 @@ public class InvoiceVerificationController : ControllerBase
     }
 
     [HttpGet]
+    [RequireAuthority("FI", Authority.Display)]
     public async Task<IActionResult> GetAll()
     {
         var items = await _db.InvoiceVerifications.Where(v => v.TenantId == _tenant.TenantId).OrderByDescending(v => v.Date).ToListAsync();
@@ -29,6 +32,7 @@ public class InvoiceVerificationController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [RequireAuthority("FI", Authority.Display)]
     public async Task<IActionResult> GetById(Guid id)
     {
         var item = await _db.InvoiceVerifications.FirstOrDefaultAsync(v => v.Id == id && v.TenantId == _tenant.TenantId);
@@ -37,6 +41,7 @@ public class InvoiceVerificationController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("FI", Authority.Post)]
     public async Task<IActionResult> Create([FromBody] InvoiceVerificationEntity model)
     {
         model.Id = Guid.NewGuid();

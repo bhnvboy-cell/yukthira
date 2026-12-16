@@ -69,6 +69,188 @@ public class CustomFieldEntityConfiguration : IEntityTypeConfiguration<CustomFie
     }
 }
 
+public class DocumentLockEntityConfiguration : IEntityTypeConfiguration<DocumentLockEntity>
+{
+    public void Configure(EntityTypeBuilder<DocumentLockEntity> builder)
+    {
+        builder.ToTable("document_locks", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.DocumentType, e.DocumentId });
+        builder.HasIndex(e => e.ExpiresAt);
+    }
+}
+
+public class StatusTransitionRuleEntityConfiguration : IEntityTypeConfiguration<StatusTransitionRuleEntity>
+{
+    public void Configure(EntityTypeBuilder<StatusTransitionRuleEntity> builder)
+    {
+        builder.ToTable("status_transition_rules", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.ObjectType, e.FromStatus, e.ToStatus }).IsUnique();
+    }
+}
+
+public class DocumentStatusLogEntityConfiguration : IEntityTypeConfiguration<DocumentStatusLogEntity>
+{
+    public void Configure(EntityTypeBuilder<DocumentStatusLogEntity> builder)
+    {
+        builder.ToTable("document_status_logs", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.ObjectType, e.ObjectId });
+        builder.HasIndex(e => e.OccurredAtUtc);
+    }
+}
+
+public class ExceptionWorklistItemEntityConfiguration : IEntityTypeConfiguration<ExceptionWorklistItemEntity>
+{
+    public void Configure(EntityTypeBuilder<ExceptionWorklistItemEntity> builder)
+    {
+        builder.ToTable("exception_worklist_items", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.ExceptionKey, e.Status });
+        builder.HasIndex(e => new { e.TenantId, e.Status, e.Severity });
+    }
+}
+
+public class AutomationRuleEntityConfiguration : IEntityTypeConfiguration<AutomationRuleEntity>
+{
+    public void Configure(EntityTypeBuilder<AutomationRuleEntity> builder)
+    {
+        builder.ToTable("automation_rules", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.TriggerKey, e.IsActive });
+    }
+}
+
+public class AutomationLogEntityConfiguration : IEntityTypeConfiguration<AutomationLogEntity>
+{
+    public void Configure(EntityTypeBuilder<AutomationLogEntity> builder)
+    {
+        builder.ToTable("automation_logs", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.RuleId, e.ExecutedAtUtc });
+        builder.HasIndex(e => new { e.TenantId, e.DocumentType, e.DocumentId });
+    }
+}
+
+public class ScheduledJobEntityConfiguration : IEntityTypeConfiguration<ScheduledJobEntity>
+{
+    public void Configure(EntityTypeBuilder<ScheduledJobEntity> builder)
+    {
+        builder.ToTable("scheduled_jobs", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.IsActive, e.NextDueAtUtc });
+    }
+}
+
+public class JobRunHistoryEntityConfiguration : IEntityTypeConfiguration<JobRunHistoryEntity>
+{
+    public void Configure(EntityTypeBuilder<JobRunHistoryEntity> builder)
+    {
+        builder.ToTable("job_run_history", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.JobId, e.StartedAtUtc });
+    }
+}
+
+public class ElectronicSignatureEntityConfiguration : IEntityTypeConfiguration<ElectronicSignatureEntity>
+{
+    public void Configure(EntityTypeBuilder<ElectronicSignatureEntity> builder)
+    {
+        builder.ToTable("electronic_signatures", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.DocumentType, e.DocumentId });
+        builder.HasIndex(e => e.PayloadHash);
+    }
+}
+
+public class DraftDocumentEntityConfiguration : IEntityTypeConfiguration<DraftDocumentEntity>
+{
+    public void Configure(EntityTypeBuilder<DraftDocumentEntity> builder)
+    {
+        builder.ToTable("draft_documents", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.OwnerUserId, e.DocumentType, e.Status });
+        builder.HasIndex(e => e.ExpiresAtUtc);
+    }
+}
+
+public class ValueHelpUsageEntityConfiguration : IEntityTypeConfiguration<ValueHelpUsageEntity>
+{
+    public void Configure(EntityTypeBuilder<ValueHelpUsageEntity> builder)
+    {
+        builder.ToTable("value_help_usage", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.UserId, e.Kind, e.Value }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.UserId, e.Kind, e.LastUsedAtUtc });
+    }
+}
+
+public class DocumentFieldControlEntityConfiguration : IEntityTypeConfiguration<DocumentFieldControlEntity>
+{
+    public void Configure(EntityTypeBuilder<DocumentFieldControlEntity> builder)
+    {
+        builder.ToTable("document_field_controls", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.Role, e.DocumentType, e.FieldName }).IsUnique();
+    }
+}
+
+public class SelectionVariantEntityConfiguration : IEntityTypeConfiguration<SelectionVariantEntity>
+{
+    public void Configure(EntityTypeBuilder<SelectionVariantEntity> builder)
+    {
+        builder.ToTable("selection_variants", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.UserId, e.TCode, e.Name }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.Role, e.IsShared });
+    }
+}
+
+public class MassChangeRunEntityConfiguration : IEntityTypeConfiguration<MassChangeRunEntity>
+{
+    public void Configure(EntityTypeBuilder<MassChangeRunEntity> builder)
+    {
+        builder.ToTable("mass_change_runs", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.Status });
+    }
+}
+
+public class OfflineQueueEntryEntityConfiguration : IEntityTypeConfiguration<OfflineQueueEntryEntity>
+{
+    public void Configure(EntityTypeBuilder<OfflineQueueEntryEntity> builder)
+    {
+        builder.ToTable("offline_queue_entries", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.IdempotencyKey }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.DeviceId, e.Status, e.SequenceNumber });
+    }
+}
+
+public class OutputRuleEntityConfiguration : IEntityTypeConfiguration<OutputRuleEntity>
+{
+    public void Configure(EntityTypeBuilder<OutputRuleEntity> builder)
+    {
+        builder.ToTable("output_rules", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.DocumentType, e.IsActive, e.Priority });
+    }
+}
+
+public class MigrationLoadEntityConfiguration : IEntityTypeConfiguration<MigrationLoadEntity>
+{
+    public void Configure(EntityTypeBuilder<MigrationLoadEntity> builder)
+    {
+        builder.ToTable("migration_loads", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.ObjectType, e.Status });
+    }
+}
+
+public class ApprovalDelegationEntityConfiguration : IEntityTypeConfiguration<ApprovalDelegationEntity>
+{
+    public void Configure(EntityTypeBuilder<ApprovalDelegationEntity> builder)
+    {
+        builder.ToTable("approval_delegations", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.DelegatorId, e.IsActive });
+        builder.HasIndex(e => new { e.TenantId, e.SubstituteId, e.IsActive });
+    }
+}
+
+public class FirefighterSessionEntityConfiguration : IEntityTypeConfiguration<FirefighterSessionEntity>
+{
+    public void Configure(EntityTypeBuilder<FirefighterSessionEntity> builder)
+    {
+        builder.ToTable("firefighter_sessions", "yuktira_core");
+        builder.HasIndex(e => new { e.TenantId, e.UserId, e.Status });
+        builder.HasIndex(e => new { e.TenantId, e.ExpiresAtUtc });
+    }
+}
+
 public class StockMovementEntityConfiguration : IEntityTypeConfiguration<StockMovementEntity>
 {
     public void Configure(EntityTypeBuilder<StockMovementEntity> builder)

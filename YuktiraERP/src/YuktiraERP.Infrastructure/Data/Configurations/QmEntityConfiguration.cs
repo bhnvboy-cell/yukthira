@@ -173,3 +173,66 @@ public class CoaGenerationLogEntityConfiguration : IEntityTypeConfiguration<CoaG
         builder.HasIndex(e => e.CertificateNumber).IsUnique();
     }
 }
+
+public class QmAuditLogEntityConfiguration : IEntityTypeConfiguration<QmAuditLogEntity>
+{
+    public void Configure(EntityTypeBuilder<QmAuditLogEntity> builder)
+    {
+        builder.ToTable("audit_logs", "yuktira_qm");
+        builder.HasIndex(e => new { e.TenantId, e.EntityType, e.EntityId });
+        builder.HasIndex(e => e.OccurredAtUtc);
+        builder.Property(e => e.DetailsJson).HasColumnType("jsonb");
+    }
+}
+
+public class QmVendorRatingEntityConfiguration : IEntityTypeConfiguration<QmVendorRatingEntity>
+{
+    public void Configure(EntityTypeBuilder<QmVendorRatingEntity> builder)
+    {
+        builder.ToTable("vendor_ratings", "yuktira_qm");
+        builder.HasIndex(e => new { e.TenantId, e.VendorId }).IsUnique();
+        builder.Property(e => e.Rating).HasColumnType("decimal(5,2)");
+    }
+}
+
+public class QmDepthInspectionLotConfiguration : IEntityTypeConfiguration<InspectionLotEntity>
+{
+    public void Configure(EntityTypeBuilder<InspectionLotEntity> builder)
+    {
+        builder.HasIndex(e => new { e.TenantId, e.OriginCode, e.TrafficLight });
+        builder.HasIndex(e => new { e.TenantId, e.MaterialCode, e.BatchNumber });
+        builder.HasIndex(e => new { e.TenantId, e.LotNumber }).IsUnique();
+        builder.Property(e => e.LotQty).HasColumnType("decimal(18,4)");
+    }
+}
+
+public class QmDepthInspectionResultConfiguration : IEntityTypeConfiguration<InspectionResultEntity>
+{
+    public void Configure(EntityTypeBuilder<InspectionResultEntity> builder)
+    {
+        builder.HasIndex(e => new { e.TenantId, e.LotId, e.PlanCharId });
+        builder.Property(e => e.NumericValue).HasColumnType("decimal(18,6)");
+    }
+}
+
+public class QmDepthUsageDecisionConfiguration : IEntityTypeConfiguration<UsageDecisionEntity>
+{
+    public void Configure(EntityTypeBuilder<UsageDecisionEntity> builder)
+    {
+        builder.HasIndex(e => new { e.LotId });
+        builder.Property(e => e.UnrestrictedStock).HasColumnType("decimal(18,4)");
+        builder.Property(e => e.BlockedStock).HasColumnType("decimal(18,4)");
+        builder.Property(e => e.ScrapQuantity).HasColumnType("decimal(18,4)");
+        builder.Property(e => e.SampleQty).HasColumnType("decimal(18,4)");
+    }
+}
+
+public class QmDepthInspectionPlanMicConfiguration : IEntityTypeConfiguration<QmInspectionPlanMicEntity>
+{
+    public void Configure(EntityTypeBuilder<QmInspectionPlanMicEntity> builder)
+    {
+        builder.Property(e => e.LowerSpec).HasColumnType("decimal(18,6)");
+        builder.Property(e => e.UpperSpec).HasColumnType("decimal(18,6)");
+        builder.Property(e => e.TargetValue).HasColumnType("decimal(18,6)");
+    }
+}

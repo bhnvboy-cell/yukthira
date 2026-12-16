@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Contracts.Qm;
 using YuktiraERP.Infrastructure.Data;
 using YuktiraERP.Infrastructure.Data.Entities;
 using YuktiraERP.Infrastructure.Messaging;
@@ -12,6 +14,7 @@ using YuktiraERP.Infrastructure.Hubs;
 using YuktiraERP.Infrastructure.Services.Connectors;
 using YuktiraERP.Infrastructure.Caching;
 using YuktiraERP.Infrastructure.BackgroundServices;
+using YuktiraERP.Infrastructure.Telemetry;
 using YuktiraERP.PluginSdk;
 
 namespace YuktiraERP.Infrastructure;
@@ -21,13 +24,20 @@ public static class InfrastructureRegistration
     public static IServiceCollection AddYuktiraInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connStr = configuration.GetConnectionString("YuktiraDb");
+        var rlsEnabled = configuration.GetValue<bool>("Database:RlsEnabled");
         services.AddScoped<TenantSaveChangesInterceptor>();
+        services.AddScoped<TenantRlsInterceptor>();
         if (!string.IsNullOrEmpty(connStr))
         {
             AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
-            services.AddDbContext<YuktiraDbContext>((sp, options) => options
-                .UseNpgsql(connStr)
-                .AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>()));
+            services.AddDbContext<YuktiraDbContext>((sp, options) =>
+            {
+                var builder = options
+                    .UseNpgsql(connStr)
+                    .AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
+                if (rlsEnabled)
+                    builder.AddInterceptors(sp.GetRequiredService<TenantRlsInterceptor>());
+            });
         }
         else
         {
@@ -36,6 +46,7 @@ public static class InfrastructureRegistration
                 .AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>()));
         }
 
+        services.AddScoped<ISqlMigrationRunner, SqlMigrationRunner>();
         services.AddMemoryCache();
         services.AddHttpClient();
         services.AddHttpContextAccessor();
@@ -45,15 +56,70 @@ public static class InfrastructureRegistration
         services.AddHostedService<IntegrationQueueBackgroundService>();
         services.AddHostedService<MrpSchedulerBackgroundService>();
 
-        var encryptionKey = configuration["Encryption:Key"];
-        if (!string.IsNullOrEmpty(encryptionKey))
+        services.AddSingleton<IKeyProvider>(sp => new ConfigurableKeyProvider(configuration));
+        services.AddSingleton<IEncryptionService>(sp => new AesEncryptionService(sp.GetRequiredService<IKeyProvider>()));
+        services.AddSingleton<IKekProvider>(sp =>
         {
-            services.AddSingleton<IEncryptionService>(sp => new AesEncryptionService(encryptionKey));
+            var vaultUrl = configuration["Encryption:Vault:BaseUrl"];
+            var vaultToken = configuration["Encryption:Vault:Token"] ?? Environment.GetEnvironmentVariable("VAULT_TOKEN");
+            var vaultKey = configuration["Encryption:Vault:TransitKeyName"] ?? "yuktira-kek";
+            var vaultMount = configuration["Encryption:Vault:MountPath"] ?? "transit";
+            if (!string.IsNullOrWhiteSpace(vaultUrl) && !string.IsNullOrWhiteSpace(vaultToken))
+            {
+                var factory = sp.GetRequiredService<IHttpClientFactory>();
+                return new HashiCorpVaultTransitKekProvider(factory.CreateClient("VaultTransit"), vaultUrl, vaultToken, vaultKey, vaultMount);
+            }
+            return new LocalAesGcmKekProvider(sp.GetRequiredService<IKeyProvider>());
+        });
+        services.AddSingleton<IDataProtectionService, EnvelopeDataProtectionService>();
+        services.AddSingleton<IFederationProvider, FederationValidationService>();
+        services.AddScoped<IDataRetentionService, DataRetentionService>();
+        services.AddScoped<IMfaHardeningService, MfaHardeningService>();
+        services.AddScoped<IOrgAuthorizationService, OrgAuthorizationService>();
+        services.AddScoped<IPhase4FinanceService, Phase4FinanceService>();
+        services.AddScoped<IPhase5CommercialService, Phase5CommercialService>();
+        services.AddScoped<IPhase6MfgLogisticsService, Phase6MfgLogisticsService>();
+        services.AddSingleton<IPayrollCountryPack, IndiaPayrollCountryPack>();
+        services.AddSingleton<IPayrollCountryPack, KsaPayrollCountryPack>();
+        services.AddSingleton<IPayrollCountryPack, GenericPayrollCountryPack>();
+        services.AddScoped<IPhase7HrCrmAnalyticsService, Phase7HrCrmAnalyticsService>();
+        services.AddScoped<IPhase8PlatformService, Phase8PlatformService>();
+
+        // Enterprise readiness wave (068-071)
+        services.AddScoped<IConditionPricingService, ConditionPricingService>();
+        services.AddScoped<ICostingCloseService, CostingCloseService>();
+        services.AddScoped<IPayrollRuleSetService, PayrollRuleSetService>();
+
+        // ZATCA Phase 2: envelope stamp + pluggable clearance client.
+        var zatcaStampKey = configuration["Zatca:StampKey"];
+        if (string.IsNullOrWhiteSpace(zatcaStampKey)) zatcaStampKey = configuration["Encryption:Key"];
+        if (string.IsNullOrWhiteSpace(zatcaStampKey)) zatcaStampKey = configuration["Jwt:Secret"];
+        if (string.IsNullOrWhiteSpace(zatcaStampKey))
+            zatcaStampKey = "YuktiraERP-DevFallback-Zatca-Stamp-Key-Change-Before-Production-2026!";
+        services.AddSingleton<IZatcaCryptoStamp>(
+            new HmacZatcaCryptoStamp(zatcaStampKey, configuration["Zatca:KeyId"]));
+        var zatcaBaseUrl = configuration["Zatca:BaseUrl"];
+        if (!string.IsNullOrWhiteSpace(zatcaBaseUrl))
+        {
+            var zatcaTimeout = int.TryParse(configuration["Zatca:TimeoutSeconds"], out var parsedTimeout)
+                ? parsedTimeout
+                : 30;
+            services.AddHttpClient<IZatcaClearanceClient, HttpZatcaClearanceClient>(http =>
+            {
+                http.BaseAddress = new Uri(zatcaBaseUrl);
+                http.Timeout = TimeSpan.FromSeconds(Math.Max(1, zatcaTimeout));
+            });
         }
         else
         {
-            services.AddSingleton<IEncryptionService>(sp => new AesEncryptionService(Convert.ToBase64String(new byte[32])));
+            services.AddScoped<IZatcaClearanceClient, SimulatedZatcaClearanceClient>();
         }
+        services.AddScoped<IEInvoiceSubmissionService, EInvoiceSubmissionService>();
+        services.AddScoped<EnterpriseIdentityService>();
+        services.AddScoped<IEnterpriseAuthorizationService>(sp => sp.GetRequiredService<EnterpriseIdentityService>());
+        services.AddScoped<IFieldPolicy>(sp => sp.GetRequiredService<EnterpriseIdentityService>());
+        services.AddScoped<IStepUpChallengeService>(sp => sp.GetRequiredService<EnterpriseIdentityService>());
+        services.AddScoped<IScimProvisioner, ScimProvisioner>();
 
         // Distributed Caching - Try Redis first, fall back to in-memory
         services.Configure<RedisCacheOptions>(configuration.GetSection("Redis"));
@@ -88,6 +154,8 @@ public static class InfrastructureRegistration
         services.AddSingleton<IModuleCatalog, ModuleCatalog>();
 
         services.AddScoped<ITenantContext, TenantContext>();
+        services.AddScoped<YuktiraERP.Infrastructure.Caching.IMasterDataCacheService, YuktiraERP.Infrastructure.Caching.MasterDataCacheService>();
+        services.AddScoped<YuktiraERP.Infrastructure.Caching.IFieldPolicyCacheService, YuktiraERP.Infrastructure.Caching.FieldPolicyCacheService>();
         services.AddScoped<ITenantResolver, TenantResolver>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAdminUserService, AdminUserService>();
@@ -96,7 +164,51 @@ public static class InfrastructureRegistration
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<ISmsSender, TwilioSmsSender>();
         services.AddScoped<INumberRangeService, NumberRangeService>();
+services.AddScoped<IAccountDeterminationService, AccountDeterminationService>();
+services.AddScoped<IDocumentLockService, DocumentLockService>();
+        services.AddScoped<IUserPositionService, UserPositionService>();
+        services.AddScoped<IFirefighterAccessService, FirefighterAccessService>();
+services.AddScoped<IStockLedgerService, StockLedgerService>();
+services.AddScoped<IStockMigrationService, StockMigrationService>();
+services.AddScoped<ISchemaReconciler, SchemaReconciler>();
+services.AddScoped<IBusinessPartnerService, BusinessPartnerService>();
+services.AddScoped<IStatusManagementService, StatusManagementService>();
+services.AddScoped<IExceptionWorklistService, ExceptionWorklistService>();
+services.AddScoped<IAutomationRuleService, AutomationRuleService>();
+services.AddScoped<IJobSchedulerService, JobSchedulerService>();
+services.AddScoped<IElectronicSignatureService, ElectronicSignatureService>();
+services.AddScoped<IProcureToPaySliceService, ProcureToPaySliceService>();
+services.AddScoped<ITCodeConformanceService, TCodeConformanceService>();
+services.AddSingleton<ButtonRegistrationStore>();
+services.AddScoped<IDocumentFlowQueryService, DocumentFlowQueryService>();
+services.AddScoped<IDocumentHistoryService, DocumentHistoryService>();
+services.AddScoped<IDraftService, DraftService>();
+services.AddScoped<IValueHelpService, ValueHelpService>();
+services.AddScoped<IDefaultsService, DefaultsService>();
+services.AddScoped<IFieldControlService, FieldControlService>();
+services.AddScoped<ICreateWithReferenceService, CreateWithReferenceService>();
+services.AddScoped<ISelectionVariantService, SelectionVariantService>();
+services.AddScoped<IWorklistService, WorklistService>();
+services.AddScoped<ICommandPaletteService, CommandPaletteService>();
+services.AddScoped<IBatchDeterminationService, BatchDeterminationService>();
+services.AddScoped<IDuplicateDetectionService, DuplicateDetectionService>();
+services.AddScoped<ISuggestionService, SuggestionService>();
+services.AddScoped<IMassChangeService, MassChangeService>();
+services.AddScoped<IOfflineReplayService, OfflineReplayService>();
+services.AddScoped<IOcrToDraftService, OcrToDraftService>();
+services.AddScoped<IProductionConfirmationService, ProductionConfirmationService>();
+services.AddScoped<IExcelPasteService, ExcelPasteService>();
+services.AddScoped<IOutputDeterminationService, OutputDeterminationService>();
+services.AddScoped<INaturalLanguageEntryService, NaturalLanguageEntryService>();
+services.AddScoped<IPaymentProposalService, PaymentProposalService>();
+services.AddScoped<IGridQueryService, GridQueryService>();
+services.AddScoped<IBarcodeParserService, BarcodeParserService>();
+services.AddScoped<IMigrationCockpitService, MigrationCockpitService>();
+services.AddScoped<ISetupWizardService, SetupWizardService>();
+services.AddScoped<IAnalyticsService, AnalyticsService>();
+services.AddScoped<ICustomFieldService, CustomFieldService>();
         services.AddScoped<IApprovalService, ApprovalService>();
+        services.AddScoped<IApprovalDelegationService, ApprovalDelegationService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IPluginService, PluginService>();
         services.AddSingleton<PluginLoader>();
@@ -198,6 +310,49 @@ public static class InfrastructureRegistration
         services.AddScoped<IAutoInspectionPlanGenerator, AutoInspectionPlanGenerator>();
         services.AddScoped<IMicService, MicService>();
 
+        // QM depth: QA32 worklist, QE51N results, QA11 usage decision + cross-module flows.
+        services.AddScoped<IQmLotCreationService, QmLotCreationService>();
+        services.AddScoped<IMmStockCommandService, MmStockCommandService>();
+        services.AddScoped<IFiPostingService, FiQualityPostingService>();
+        services.AddScoped<IPpQualityHoldService, PpQualityHoldService>();
+        services.AddScoped<IPmCalibrationContract, PmCalibrationContract>();
+        services.AddScoped<IQmVendorRatingContract, QmVendorRatingService>();
+        services.AddScoped<QmDepthService>();
+        services.AddScoped<IQmDepthService>(sp => sp.GetRequiredService<QmDepthService>());
+        services.AddScoped<IQmQueryService>(sp => sp.GetRequiredService<QmDepthService>());
+
+        // Transactional outbox + in-process event bus used by the QM integration handlers.
+        services.AddScoped<IOutboxService, OutboxService>();
+        services.AddScoped<GoodsReceiptInspectionRequestedHandler>();
+        services.AddScoped<ProductionOrderReleasedHandler>();
+        services.AddScoped<ProductionOutputInspectionRequestedHandler>();
+        services.AddScoped<OutboundDeliveryInspectionRequestedHandler>();
+        services.AddScoped<UsageDecisionPostedMmHandler>();
+        services.AddScoped<UsageDecisionPostedFiHandler>();
+        services.AddScoped<QualityDefectDetectedPpHandler>();
+        services.AddSingleton<IEventSubscriptionCatalog>(_ =>
+        {
+            var catalog = new EventSubscriptionCatalog();
+            catalog.Subscribe<GoodsReceiptInspectionRequestedEvent, GoodsReceiptInspectionRequestedHandler>();
+            catalog.Subscribe<ProductionOrderReleasedEvent, ProductionOrderReleasedHandler>();
+            catalog.Subscribe<ProductionOutputInspectionRequestedEvent, ProductionOutputInspectionRequestedHandler>();
+            catalog.Subscribe<OutboundDeliveryInspectionRequestedEvent, OutboundDeliveryInspectionRequestedHandler>();
+            catalog.Subscribe<UsageDecisionPostedEvent, UsageDecisionPostedMmHandler>();
+            catalog.Subscribe<UsageDecisionPostedEvent, UsageDecisionPostedFiHandler>();
+            catalog.Subscribe<QualityDefectDetectedEvent, QualityDefectDetectedPpHandler>();
+            return catalog;
+        });
+        services.AddScoped<IEventBusRegistry>(sp => new EventBusRegistry(
+            sp,
+            sp.GetService<ILogger<EventBusRegistry>>(),
+            sp.GetService<IEventSubscriptionCatalog>()));
+        services.AddHostedService<OutboxBackgroundProcessor>();
+
+        // D-004: secondary mechanisms subscribe to the canonical outbox.
+        services.AddScoped<IOutboxEventAdapter, Messaging.Adapters.IntegrationQueueOutboxAdapter>();
+        services.AddScoped<IOutboxEventAdapter, Messaging.Adapters.FinancialEventOutboxAdapter>();
+        services.AddScoped<IOutboxEventAdapter, Messaging.Adapters.MesErpOutboxAdapter>();
+
         // V2.0: ML.NET QC Engine
         services.AddScoped<IQualityVisionInspectionEngine, QualityVisionInspectionEngine>();
         services.AddScoped<INaturalLanguageQueryEngine, NaturalLanguageQueryEngine>();
@@ -278,6 +433,14 @@ public static class InfrastructureRegistration
         services.AddHostedService<FinancialEventStreamProcessor>();
         services.AddHostedService<ParquetExportWorker>();
         services.AddHostedService<MrpBusBridge>();
+
+        var otlpEndpoint = configuration["Telemetry:Otlp:Endpoint"];
+        if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+        {
+            services.AddHostedService(sp => new OtlpTraceExporter(
+                otlpEndpoint,
+                sp.GetRequiredService<ILogger<OtlpTraceExporter>>()));
+        }
 
         RegisterRepositories(services);
 

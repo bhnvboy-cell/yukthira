@@ -10,5 +10,6 @@ namespace YuktiraERP.Api.Controllers.Modules;
 [Authorize]
 public class DeliveryController : ModuleCrudControllerBase<DeliveryEntity>
 {
+    protected override string AuthorityModule => "SD";
     public DeliveryController(IRepository<DeliveryEntity, Guid> repo, ITenantContext tenant) : base(repo, tenant) { }
 }

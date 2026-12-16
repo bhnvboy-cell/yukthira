@@ -1,0 +1,42 @@
+replicaCount:
+  api: 2
+  web: 2
+
+image:
+  apiRepository: ghcr.io/nrlabs/yuktira-api
+  webRepository: ghcr.io/nrlabs/yuktira-web
+  tag: "3.1.0"
+  pullPolicy: IfNotPresent
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+
+pdb:
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1536Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: erp.example.com
+
+postgresqlOperator:
+  enabled: false
+  instances: 3
+  image: ghcr.io/cloudnative-pg/postgresql:18
+  minSyncReplicas: 1
+  maxSyncReplicas: 1
+  storageSize: 100Gi
+  backupRetention: 30d
+  backupDestinationPath: s3://yuktira-pg-backups/prod
+  backupSecretName: yuktira-backup-s3-creds

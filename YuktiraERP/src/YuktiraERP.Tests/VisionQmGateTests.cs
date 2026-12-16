@@ -46,7 +46,7 @@ public class VisionQmGateTests
         return new VisionQmGateService(
             db,
             vision.Object,
-            new InventoryMovementService(db),
+            new InventoryMovementService(db, new StockLedgerService(db)),
             new ZqmAutoLotGeneratorService(db),
             new ZqmNonConformanceService(db),
             new AuditService(db),

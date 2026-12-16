@@ -44,6 +44,11 @@ public class GoodsMovementService : IGoodsMovementService
         var material = await _db.MaterialMasters.FirstOrDefaultAsync(m => m.Name == materialName)
             ?? throw new InvalidOperationException($"Material {materialName} not found");
 
+        var ledger = new StockLedgerService(_db);
+        var matCode = string.IsNullOrWhiteSpace(material.Code) ? material.Name : material.Code;
+        var ledgerOnHand = await ledger.GetOnHandAsync(Guid.Empty, matCode);
+        var available = ledgerOnHand > 0 ? ledgerOnHand : material.Stock;
+
         if (_mvtEngine != null && int.TryParse(movementType, out var mvtNum))
         {
             var tenantId = material.Id != Guid.Empty ? Guid.Empty : Guid.Empty;
@@ -53,8 +58,8 @@ public class GoodsMovementService : IGoodsMovementService
                 if (!mvtConfig.IsActive)
                     throw new InvalidOperationException($"Movement type {mvtNum} is inactive");
 
-                if (!mvtConfig.AllowsNegativeStock && material.Stock < quantity)
-                    throw new InvalidOperationException($"Insufficient stock for {materialName}. Available: {material.Stock}, Requested: {quantity}");
+                if (!mvtConfig.AllowsNegativeStock && available < quantity)
+                    throw new InvalidOperationException($"Insufficient stock for {materialName}. Available: {available}, Requested: {quantity}");
 
                 if (mvtConfig.RequiresReference && string.IsNullOrEmpty(reference))
                     throw new InvalidOperationException($"Movement type {mvtNum} requires a reference document");
@@ -62,44 +67,31 @@ public class GoodsMovementService : IGoodsMovementService
         }
         else
         {
-            if (material.Stock < quantity)
-                throw new InvalidOperationException($"Insufficient stock for {materialName}. Available: {material.Stock}, Requested: {quantity}");
+            if (available < quantity)
+                throw new InvalidOperationException($"Insufficient stock for {materialName}. Available: {available}, Requested: {quantity}");
         }
 
-        var stockBefore = material.Stock;
-        material.Stock -= quantity;
-        material.UpdatedAt = DateTime.UtcNow;
-
-        var movement = new StockMovementEntity
-        {
-            DocumentNumber = $"GI-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}",
+        // D1/H3: post goods issue through canonical append-only StockLedgerService (no direct material.Stock/StockItems mutation).
+        var docNo = $"GI-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}";
+        var posted = await ledger.PostMovementWithDeltaAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest {
+            TenantId = Guid.Empty,
+            DocumentNumber = docNo,
+            MovementNumber = "GI-1",
+            MaterialCode = matCode,
             MaterialName = materialName,
             MovementType = movementType,
             Quantity = quantity,
-            StockBefore = stockBefore,
-            StockAfter = material.Stock,
+            UOM = material.UOM,
+            UnitPrice = material.Price,
             Reference = reference,
-            Status = "Posted"
-        };
-        _db.StockMovements.Add(movement);
-
-        var stockItem = await _db.StockItems.FirstOrDefaultAsync(s =>
-            s.MaterialName == materialName);
-        if (stockItem != null)
-        {
-            var deduct = Math.Min(quantity, stockItem.Quantity);
-            stockItem.Quantity -= deduct;
-            stockItem.Value -= deduct * material.Price;
-            stockItem.UpdatedAt = DateTime.UtcNow;
-        }
-
-        await _db.SaveChangesAsync();
+            PostedBy = userId
+        }, -quantity);
 
         return new GoodsMovementResult
         {
             Success = true,
             Message = $"Goods issue posted for {quantity} {materialName}",
-            MovementId = movement.Id,
+            MovementId = posted.MovementId,
             QuantityPosted = quantity
         };
     }
@@ -108,10 +100,6 @@ public class GoodsMovementService : IGoodsMovementService
     {
         var material = await _db.MaterialMasters.FirstOrDefaultAsync(m => m.Name == materialName)
             ?? throw new InvalidOperationException($"Material {materialName} not found");
-
-        var stockBefore = material.Stock;
-        material.Stock += quantity;
-        material.UpdatedAt = DateTime.UtcNow;
 
         if (!string.IsNullOrWhiteSpace(batchNo))
         {
@@ -137,57 +125,31 @@ public class GoodsMovementService : IGoodsMovementService
             }
         }
 
-        var movement = new StockMovementEntity
-        {
-            DocumentNumber = $"GR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}",
+        // D1/H3: post goods receipt through canonical append-only StockLedgerService (no direct material.Stock/StockItems mutation).
+        var ledger = new StockLedgerService(_db);
+        var matCode = string.IsNullOrWhiteSpace(material.Code) ? material.Name : material.Code;
+        var docNo = $"GR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}";
+        var posted = await ledger.PostMovementWithDeltaAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest {
+            TenantId = Guid.Empty,
+            DocumentNumber = docNo,
+            MovementNumber = "GR-1",
+            MaterialCode = matCode,
             MaterialName = materialName,
-            MovementType = "GR",
+            MovementType = "101",
             Quantity = quantity,
-            StockBefore = stockBefore,
-            StockAfter = material.Stock,
+            StorageLocation = string.IsNullOrWhiteSpace(storageLocation) ? "0001" : storageLocation,
+            BatchNumber = batchNo ?? "",
+            UOM = material.UOM,
+            UnitPrice = material.Price,
             Reference = reference,
-            Status = "Posted"
-        };
-        _db.StockMovements.Add(movement);
-
-        var bin = string.IsNullOrWhiteSpace(storageLocation) ? "A-01" : storageLocation;
-        var lot = string.IsNullOrWhiteSpace(batchNo) ? $"LOT-{DateTime.UtcNow:yyyyMMdd}" : batchNo;
-        var tenantId = await _db.StockItems
-            .Where(s => s.MaterialName == materialName)
-            .Select(s => s.TenantId)
-            .FirstOrDefaultAsync();
-        if (tenantId == Guid.Empty) tenantId = material.Id;
-        var existingStock = await _db.StockItems.FirstOrDefaultAsync(s =>
-            s.MaterialName == materialName && s.Bin == bin && s.Lot == lot && s.TenantId == tenantId);
-        if (existingStock != null)
-        {
-            existingStock.Quantity += quantity;
-            existingStock.Value += quantity * material.Price;
-            existingStock.UpdatedAt = DateTime.UtcNow;
-        }
-        else
-        {
-            _db.StockItems.Add(new StockItemEntity
-            {
-                TenantId = material.Id,
-                Bin = bin,
-                MaterialName = materialName,
-                Lot = lot,
-                Quantity = quantity,
-                UOM = material.UOM,
-                Value = quantity * material.Price,
-                MinStock = 0,
-                MaxStock = 0
-            });
-        }
-
-        await _db.SaveChangesAsync();
+            PostedBy = userId
+        }, quantity);
 
         return new GoodsMovementResult
         {
             Success = true,
             Message = $"Goods receipt posted for {quantity} {materialName}",
-            MovementId = movement.Id,
+            MovementId = posted.MovementId,
             QuantityPosted = quantity
         };
     }
@@ -197,40 +159,48 @@ public class GoodsMovementService : IGoodsMovementService
         var material = await _db.MaterialMasters.FirstOrDefaultAsync(m => m.Name == materialName)
             ?? throw new InvalidOperationException($"Material {materialName} not found");
 
-        if (material.Stock < quantity)
+        var ledger = new StockLedgerService(_db);
+        var matCode = string.IsNullOrWhiteSpace(material.Code) ? material.Name : material.Code;
+        var ledgerOnHand = await ledger.GetOnHandAsync(Guid.Empty, matCode);
+        var available = ledgerOnHand > 0 ? ledgerOnHand : material.Stock;
+
+        if (available < quantity)
             throw new InvalidOperationException($"Insufficient stock for transfer of {materialName}");
 
-        var stockBefore = material.Stock;
-        material.Stock -= quantity;
-        material.UpdatedAt = DateTime.UtcNow;
+        var docNo = $"TRF-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}";
+        var refText = $"Transfer from {fromLocation} to {toLocation}";
 
-        var issueMovement = new StockMovementEntity
-        {
-            DocumentNumber = $"TRF-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}",
+        var issueResult = await ledger.PostMovementWithDeltaAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest {
+            TenantId = Guid.Empty,
+            DocumentNumber = docNo,
+            MovementNumber = "311-OUT",
+            MaterialCode = matCode,
             MaterialName = materialName,
-            MovementType = "TRF-OUT",
+            MovementType = "311",
             Quantity = quantity,
-            StockBefore = stockBefore,
-            StockAfter = material.Stock,
-            Reference = $"Transfer from {fromLocation} to {toLocation}",
-            Status = "Posted"
-        };
+            StorageLocation = fromLocation,
+            UOM = material.UOM,
+            UnitPrice = material.Price,
+            Reference = refText,
+            PostedBy = userId
+        }, -quantity);
 
-        material.Stock += quantity;
-        var receiptMovement = new StockMovementEntity
-        {
-            DocumentNumber = $"TRF-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..6]}",
+        await ledger.PostMovementWithDeltaAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest {
+            TenantId = Guid.Empty,
+            DocumentNumber = docNo,
+            MovementNumber = "311-IN",
+            MaterialCode = matCode,
             MaterialName = materialName,
-            MovementType = "TRF-IN",
+            MovementType = "311",
             Quantity = quantity,
-            StockBefore = material.Stock - quantity,
-            StockAfter = material.Stock,
-            Reference = $"Transfer from {fromLocation} to {toLocation}",
-            Status = "Posted"
-        };
+            StorageLocation = toLocation,
+            UOM = material.UOM,
+            UnitPrice = material.Price,
+            Reference = refText,
+            PostedBy = userId
+        }, quantity);
 
-        _db.StockMovements.AddRange(issueMovement, receiptMovement);
-        await _db.SaveChangesAsync();
+        var issueMovement = new { Id = issueResult.MovementId };
 
         return new GoodsMovementResult
         {

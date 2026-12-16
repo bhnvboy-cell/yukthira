@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using YuktiraERP.Core.Domain.Common;
+using YuktiraERP.Core.Dtos;
 using YuktiraERP.Core.Interfaces;
 using YuktiraERP.Infrastructure.Data;
 using YuktiraERP.Infrastructure.Data.Entities;
@@ -9,8 +11,13 @@ namespace YuktiraERP.Infrastructure.Services;
 public class AuditService : IAuditService
 {
     private readonly YuktiraDbContext _db;
+    private readonly IFieldPolicy? _fieldPolicy;
 
-    public AuditService(YuktiraDbContext db) { _db = db; }
+    public AuditService(YuktiraDbContext db, IFieldPolicy? fieldPolicy = null)
+    {
+        _db = db;
+        _fieldPolicy = fieldPolicy;
+    }
 
     public async Task LogAsync(AuditEntryDto entry)
     {
@@ -23,8 +30,8 @@ public class AuditService : IAuditService
             EntityName = entry.EntityName,
             ActionType = entry.ActionType.ToString(),
             Description = entry.Details ?? $"{entry.ActionType} {entry.EntityName}",
-            OldValues = entry.OldValue ?? "",
-            NewValues = entry.NewValue ?? "",
+            OldValues = await ApplyBoundaryPolicyAsync(entry.TenantId, entry.UserId, entry.ActorRoles, entry.OldValue),
+            NewValues = await ApplyBoundaryPolicyAsync(entry.TenantId, entry.UserId, entry.ActorRoles, entry.NewValue),
             IpAddress = entry.IpAddress ?? "",
             DeviceInfo = entry.DeviceInfo ?? "",
             UserAgent = entry.UserAgent ?? "",
@@ -33,6 +40,33 @@ public class AuditService : IAuditService
             Timestamp = entry.Timestamp
         });
         await _db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Applies tenant and optional role-scoped field-level policy to structured audit payloads
+    /// before they are persisted. Non-JSON payloads are left untouched.
+    /// </summary>
+    private async Task<string> ApplyBoundaryPolicyAsync(Guid? tenantId, Guid? userId, IReadOnlyList<string>? roles, string? json)
+    {
+        if (_fieldPolicy is null || tenantId is null || string.IsNullOrWhiteSpace(json))
+            return json ?? "";
+
+        Dictionary<string, object?>? payload;
+        try
+        {
+            payload = JsonSerializer.Deserialize<Dictionary<string, object?>>(json);
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
+
+        if (payload is null)
+            return json;
+
+        var actor = new Actor(tenantId.Value, userId ?? Guid.Empty, string.Empty, roles ?? Array.Empty<string>());
+        var result = await _fieldPolicy.ApplyAsync(actor, "audit", payload);
+        return JsonSerializer.Serialize(result.Payload);
     }
 
     public async Task<List<AuditEntryDto>> GetLogsAsync(Guid? tenantId, Guid? userId, string? module, ActionType? actionType, DateTime? from, DateTime? to, int page = 1, int pageSize = 50)

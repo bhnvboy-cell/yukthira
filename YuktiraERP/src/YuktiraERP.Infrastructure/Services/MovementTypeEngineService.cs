@@ -469,15 +469,37 @@ namespace YuktiraERP.Infrastructure.Services
 
                     if (material != null)
                     {
-                        if (IsIncreasingCategory(mvtType.Category, request.MovementType))
+                        var ledger = new StockLedgerService(_context);
+                        var signedDelta = IsIncreasingCategory(mvtType.Category, request.MovementType)
+                            ? line.Quantity
+                            : IsDecreasingCategory(mvtType.Category, request.MovementType)
+                                ? -line.Quantity
+                                : 0m;
+
+                        if (signedDelta != 0m)
                         {
-                            material.Stock += line.Quantity;
-                            _logger.LogInformation("Increased stock for {Material} by {Qty}, new stock {Stock}", material.Code, line.Quantity, material.Stock);
-                        }
-                        else if (IsDecreasingCategory(mvtType.Category, request.MovementType))
-                        {
-                            material.Stock -= line.Quantity;
-                            _logger.LogInformation("Decreased stock for {Material} by {Qty}, new stock {Stock}", material.Code, line.Quantity, material.Stock);
+                            // D1/H3: append-only stock ledger is the single source of truth; do not mutate material.Stock or StockItems directly.
+                            var ledgerReq = new YuktiraERP.Core.Interfaces.StockMovementRequest
+                            {
+                                TenantId = request.TenantId,
+                                DocumentNumber = doc.DocumentNumber,
+                                MovementNumber = $"{request.MovementType}-{docLine.LineNumber}",
+                                MaterialCode = string.IsNullOrEmpty(material.Code) ? line.MaterialCode : material.Code,
+                                MaterialName = material.Name,
+                                MovementType = request.MovementType.ToString(),
+                                Quantity = line.Quantity,
+                                Plant = string.IsNullOrEmpty(docLine.Plant) ? "1000" : docLine.Plant,
+                                StorageLocation = string.IsNullOrEmpty(docLine.StorageLocation) ? "0001" : docLine.StorageLocation,
+                                BatchNumber = line.BatchNo ?? "",
+                                UOM = string.IsNullOrEmpty(line.UOM) ? material.UOM : line.UOM,
+                                UnitPrice = material.Price,
+                                Reference = doc.DocumentNumber,
+                                PostedBy = request.UserId ?? "system"
+                            };
+
+                            var posted = await ledger.PostMovementWithDeltaAsync(ledgerReq, signedDelta);
+                            _logger.LogInformation("Posted stock ledger movement {Mvt} for {Material} delta {Delta}, new on-hand {Stock}",
+                                request.MovementType, material.Code, signedDelta, posted.StockAfter);
                         }
                         else if (IsNoNetChangeCategory(mvtType.Category))
                         {
@@ -486,46 +508,6 @@ namespace YuktiraERP.Infrastructure.Services
                         else
                         {
                             _logger.LogInformation("Unknown category {Cat} for movement {Mvt}, no stock change applied", mvtType.Category, request.MovementType);
-                        }
-                        material.UpdatedAt = DateTime.UtcNow;
-
-                        var bin = string.IsNullOrEmpty(docLine.StorageLocation) ? "A-01" : docLine.StorageLocation;
-                        var lot = string.IsNullOrEmpty(line.BatchNo) ? $"LOT-{DateTime.UtcNow:yyyyMMdd}" : line.BatchNo;
-                        var stockItem = await _context.StockItems.FirstOrDefaultAsync(s =>
-                            s.MaterialName == material.Name && s.Bin == bin && s.Lot == lot && s.TenantId == request.TenantId);
-                        if (IsIncreasingCategory(mvtType.Category, request.MovementType))
-                        {
-                            if (stockItem != null)
-                            {
-                                stockItem.Quantity += line.Quantity;
-                                stockItem.Value += line.Quantity * material.Price;
-                                stockItem.UpdatedAt = DateTime.UtcNow;
-                            }
-                            else
-                            {
-                                _context.StockItems.Add(new StockItemEntity
-                                {
-                                    TenantId = request.TenantId,
-                                    Bin = bin,
-                                    MaterialName = material.Name,
-                                    Lot = lot,
-                                    Quantity = line.Quantity,
-                                    UOM = material.UOM,
-                                    Value = line.Quantity * material.Price,
-                                    MinStock = 0,
-                                    MaxStock = 0
-                                });
-                            }
-                        }
-                        else if (IsDecreasingCategory(mvtType.Category, request.MovementType))
-                        {
-                            if (stockItem != null)
-                            {
-                                var deduct = Math.Min(line.Quantity, stockItem.Quantity);
-                                stockItem.Quantity -= deduct;
-                                stockItem.Value -= deduct * material.Price;
-                                stockItem.UpdatedAt = DateTime.UtcNow;
-                            }
                         }
                     }
                     else

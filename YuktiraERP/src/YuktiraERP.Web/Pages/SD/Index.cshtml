@@ -1,215 +1,191 @@
 @page
 @model YuktiraERP.Web.Pages.SD.IndexModel
-@{ ViewData["Title"] = "Sales & Distribution"; }
-<link rel="stylesheet" href="~/css/zqm-classic.css" />
-<style>
-    .sd-kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
-    .sd-kpi{background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:14px 16px;display:flex;align-items:center;gap:12px;transition:all 0.2s}
-    .sd-kpi:hover{border-color:#3f51b5;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
-    .sd-kpi .kpi-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;flex-shrink:0}
-    .sd-kpi .kpi-info .kpi-value{font-size:1.4rem;font-weight:700;color:#1a237e}
-    .sd-kpi .kpi-info .kpi-label{font-size:0.72rem;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:0.3px}
-    .sd-kpi .kpi-info .kpi-sub{font-size:0.72rem;color:#999}
-    .kpi-blue{background:linear-gradient(135deg,#1565c0,#1976d2)}
-    .kpi-teal{background:linear-gradient(135deg,#00695c,#00897b)}
-    .kpi-amber{background:linear-gradient(135deg,#f57f17,#fbc02d)}
-    .kpi-green{background:linear-gradient(135deg,#2e7d32,#388e3c)}
-    .kpi-purple{background:linear-gradient(135deg,#7b1fa2,#9c27b0)}
-    .kpi-red{background:linear-gradient(135deg,#c62828,#e53935)}
-</style>
+@using YuktiraERP.Web.ViewModels
+@{
+    ViewData["Title"] = "Sales & Distribution";
 
-<div class="zqm">
-    <div class="zqm-toolbar">
-        <div style="display:flex;align-items:center;gap:10px">
-            <h3><svg class="bi bi-people me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-people"></use></svg>Sales & Distribution</h3>
-            <span class="badge">SD Module</span>
-        </div>
-        <div class="actions">
-            <a asp-page="/SD/Customer/Create" class="zqm-btn"><svg class="bi bi-person-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-person-plus"></use></svg>New Customer</a>
-            <a asp-page="/SD/Inquiry/Create" class="zqm-btn"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg>New Inquiry</a>
-            <a asp-page="/SD/Quotation/Create" class="zqm-btn"><svg class="bi bi-plus-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus-circle"></use></svg>New Quotation</a>
-            <a asp-page="/" class="zqm-btn zqm-btn-back"><svg class="bi bi-arrow-left me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-arrow-left"></use></svg>Home</a>
-        </div>
-    </div>
+    var totalSales = Model.SalesOrders.Sum(o => o.Amount);
+    var totalBilling = Model.BillingDocuments.Sum(b => b.Amount);
+    var activeCustomers = Model.Customers.Count(c => c.Status == "Active");
 
-    <div style="padding:16px 20px;background:#fff;border:1px solid #e0e0e0;border-bottom:none">
-        <div class="sd-kpi-grid">
-            <div class="sd-kpi"><div class="kpi-icon kpi-blue"><svg class="bi bi-people" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-people"></use></svg></div><div class="kpi-info"><div class="kpi-value">@Model.Customers.Count</div><div class="kpi-label">Customers</div><div class="kpi-sub">Registered accounts</div></div></div>
-            <div class="sd-kpi"><div class="kpi-icon kpi-teal"><svg class="bi bi-question-circle" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-question-circle"></use></svg></div><div class="kpi-info"><div class="kpi-value">@Model.Inquiries.Count</div><div class="kpi-label">Inquiries</div><div class="kpi-sub">Open inquiries</div></div></div>
-            <div class="sd-kpi"><div class="kpi-icon kpi-amber"><svg class="bi bi-file-earmark-text" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-file-earmark-text"></use></svg></div><div class="kpi-info"><div class="kpi-value">@Model.Quotations.Count</div><div class="kpi-label">Quotations</div><div class="kpi-sub">Sent to customers</div></div></div>
-            <div class="sd-kpi"><div class="kpi-icon kpi-green"><svg class="bi bi-cart-check" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-cart-check"></use></svg></div><div class="kpi-info"><div class="kpi-value">@Model.SalesOrders.Count</div><div class="kpi-label">Sales Orders</div><div class="kpi-sub">Active orders</div></div></div>
-            <div class="sd-kpi"><div class="kpi-icon kpi-purple"><svg class="bi bi-truck" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-truck"></use></svg></div><div class="kpi-info"><div class="kpi-value">@Model.Deliveries.Count</div><div class="kpi-label">Deliveries</div><div class="kpi-sub">In transit</div></div></div>
-            <div class="sd-kpi"><div class="kpi-icon kpi-red"><svg class="bi bi-receipt" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-receipt"></use></svg></div><div class="kpi-info"><div class="kpi-value">@Model.BillingDocuments.Count</div><div class="kpi-label">Billing Docs</div><div class="kpi-sub">Invoices & credits</div></div></div>
-        </div>
-    </div>
+    var vm = new ModuleLayoutViewModel
+    {
+        ModuleTitle = "Sales & Distribution",
+        ModuleCode = "SD",
+        Kpis = new List<KpiCard>
+        {
+            new() { Label = "Sales Orders", Value = Model.SalesOrders.Count.ToString(), Subtext = "Total orders", Type = "blue" },
+            new() { Label = "Order Value", Value = $"${totalSales:N0}", Subtext = "Gross order total", Type = "green" },
+            new() { Label = "Active Customers", Value = activeCustomers.ToString(), Subtext = $"of {Model.Customers.Count} total", Type = "teal" },
+            new() { Label = "Deliveries", Value = Model.Deliveries.Count.ToString(), Subtext = "Outbound deliveries", Type = "amber" },
+            new() { Label = "Billed Revenue", Value = $"${totalBilling:N0}", Subtext = $"{Model.BillingDocuments.Count} invoices", Type = "purple" }
+        },
+        Tabs = new List<TabItem>
+        {
+            new() { Key = "orders", Label = "Sales Orders", Count = Model.SalesOrders.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Sales Order", Href = "/SD/SalesOrder/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "customers", Label = "Customers", Count = Model.Customers.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Customer", Href = "/SD/Customer/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "inquiries", Label = "Inquiries", Count = Model.Inquiries.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Inquiry", Href = "/SD/Inquiry/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "quotations", Label = "Quotations", Count = Model.Quotations.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Quotation", Href = "/SD/Quotation/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "deliveries", Label = "Deliveries", Count = Model.Deliveries.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Delivery", Href = "/SD/Delivery/Create", Icon = "bi-plus-lg" } },
+            new() { Key = "billing", Label = "Billing", Count = Model.BillingDocuments.Count,
+                PrimaryAction = new PrimaryAction { Label = "New Billing Doc", Href = "/SD/Billing/Create", Icon = "bi-plus-lg" } }
+        },
+        ActiveTab = "orders",
+        GridTabs = new List<GridTab>
+        {
+            new()
+            {
+                Key = "orders",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "orderNumber", Label = "Order #", Align = "left" },
+                    new() { Key = "customer", Label = "Customer", Align = "left" },
+                    new() { Key = "orderDate", Label = "Date", Type = "date", Align = "left" },
+                    new() { Key = "amount", Label = "Amount", Type = "currency", Align = "right" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.SalesOrders.Select(o => new Dictionary<string, string?>
+                {
+                    ["id"] = o.Id.ToString(),
+                    ["orderNumber"] = o.OrderNumber,
+                    ["customer"] = o.CustomerName,
+                    ["orderDate"] = o.OrderDate.ToString("yyyy-MM-dd"),
+                    ["amount"] = o.Amount.ToString("F2"),
+                    ["status"] = o.Status
+                }).ToList(),
+                EditHref = r => $"/SD/SalesOrder/Edit?id={r["id"]}",
+                ViewHref = r => $"/SD/SalesOrder/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "customers",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "code", Label = "Code", Align = "left" },
+                    new() { Key = "name", Label = "Customer Name", Align = "left" },
+                    new() { Key = "creditLimit", Label = "Credit Limit", Type = "currency", Align = "right" },
+                    new() { Key = "terms", Label = "Terms", Align = "center" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.Customers.Select(c => new Dictionary<string, string?>
+                {
+                    ["id"] = c.Id.ToString(),
+                    ["code"] = c.Code,
+                    ["name"] = c.Name,
+                    ["creditLimit"] = c.CreditLimit.ToString("F2"),
+                    ["terms"] = c.PaymentTerms,
+                    ["status"] = c.Status
+                }).ToList(),
+                EditHref = r => $"/SD/Customer/Edit?id={r["id"]}",
+                ViewHref = r => $"/SD/Customer/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "inquiries",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "number", Label = "Inquiry #", Align = "left" },
+                    new() { Key = "customer", Label = "Customer", Align = "left" },
+                    new() { Key = "date", Label = "Date", Type = "date", Align = "left" },
+                    new() { Key = "description", Label = "Description", Align = "left" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.Inquiries.Select(i => new Dictionary<string, string?>
+                {
+                    ["id"] = i.Id.ToString(),
+                    ["number"] = i.InquiryNumber,
+                    ["customer"] = i.CustomerName,
+                    ["date"] = i.Date.ToString("yyyy-MM-dd"),
+                    ["description"] = i.Description,
+                    ["status"] = i.Status
+                }).ToList(),
+                EditHref = r => $"/SD/Inquiry/Edit?id={r["id"]}",
+                ViewHref = r => $"/SD/Inquiry/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "quotations",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "number", Label = "Quote #", Align = "left" },
+                    new() { Key = "customer", Label = "Customer", Align = "left" },
+                    new() { Key = "date", Label = "Date", Type = "date", Align = "left" },
+                    new() { Key = "amount", Label = "Amount", Type = "currency", Align = "right" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.Quotations.Select(q => new Dictionary<string, string?>
+                {
+                    ["id"] = q.Id.ToString(),
+                    ["number"] = q.QuoteNumber,
+                    ["customer"] = q.CustomerName,
+                    ["date"] = q.Date.ToString("yyyy-MM-dd"),
+                    ["amount"] = q.Amount.ToString("F2"),
+                    ["status"] = q.Status
+                }).ToList(),
+                EditHref = r => $"/SD/Quotation/Edit?id={r["id"]}",
+                ViewHref = r => $"/SD/Quotation/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "deliveries",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "number", Label = "Delivery #", Align = "left" },
+                    new() { Key = "so", Label = "Sales Order", Align = "left" },
+                    new() { Key = "customer", Label = "Customer", Align = "left" },
+                    new() { Key = "date", Label = "Date", Type = "date", Align = "left" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.Deliveries.Select(d => new Dictionary<string, string?>
+                {
+                    ["id"] = d.Id.ToString(),
+                    ["number"] = d.DeliveryNumber,
+                    ["so"] = d.SoNumber,
+                    ["customer"] = d.CustomerName,
+                    ["date"] = d.Date.ToString("yyyy-MM-dd"),
+                    ["status"] = d.Status
+                }).ToList(),
+                EditHref = r => $"/SD/Delivery/Edit?id={r["id"]}",
+                ViewHref = r => $"/SD/Delivery/Display?id={r["id"]}"
+            },
+            new()
+            {
+                Key = "billing",
+                Columns = new List<GridColumn>
+                {
+                    new() { Key = "number", Label = "Billing #", Align = "left" },
+                    new() { Key = "so", Label = "Sales Order", Align = "left" },
+                    new() { Key = "customer", Label = "Customer", Align = "left" },
+                    new() { Key = "amount", Label = "Amount", Type = "currency", Align = "right" },
+                    new() { Key = "status", Label = "Status", Type = "status", Align = "center" }
+                },
+                Rows = Model.BillingDocuments.Select(b => new Dictionary<string, string?>
+                {
+                    ["id"] = b.Id.ToString(),
+                    ["number"] = b.DocumentNumber,
+                    ["so"] = b.SoNumber,
+                    ["customer"] = b.CustomerName,
+                    ["amount"] = b.Amount.ToString("F2"),
+                    ["status"] = b.Status
+                }).ToList(),
+                EditHref = r => $"/SD/Billing/Edit?id={r["id"]}",
+                ViewHref = r => $"/SD/Billing/Display?id={r["id"]}"
+            }
+        }
+    };
+}
 
-    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:0 0 6px 6px;overflow:hidden">
-        <div class="zqm-tabs" id="sdTabs">
-            <button class="zqm-tab-btn active" data-tab="tab-customers"><svg class="bi bi-people me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-people"></use></svg>Customers <span class="zqm-badge info" style="margin-left:4px">@Model.Customers.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-inquiries"><svg class="bi bi-question-circle me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-question-circle"></use></svg>Inquiries <span class="zqm-badge info" style="margin-left:4px">@Model.Inquiries.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-quotations"><svg class="bi bi-file-earmark-text me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-file-earmark-text"></use></svg>Quotations <span class="zqm-badge info" style="margin-left:4px">@Model.Quotations.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-orders"><svg class="bi bi-cart-check me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-cart-check"></use></svg>Sales Orders <span class="zqm-badge info" style="margin-left:4px">@Model.SalesOrders.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-deliveries"><svg class="bi bi-truck me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-truck"></use></svg>Deliveries <span class="zqm-badge info" style="margin-left:4px">@Model.Deliveries.Count</span></button>
-            <button class="zqm-tab-btn" data-tab="tab-billing"><svg class="bi bi-receipt me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-receipt"></use></svg>Billing <span class="zqm-badge info" style="margin-left:4px">@Model.BillingDocuments.Count</span></button>
-        </div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/module-layout.css" asp-append-version="true" />
+}
 
-        <!-- Customers Tab -->
-        <div class="zqm-tab-panel active" id="tab-customers">
-            <div class="zqm-results-header"><h4>Customers</h4><div><a asp-page="/SD/Customer/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>Create Customer</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Customer #</th><th>Name</th><th>Credit Limit</th><th>Payment Terms</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var c in Model.Customers)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@c.Code</td>
-                                <td>@c.Name</td>
-                                <td>@c.CreditLimit.ToString("C2")</td>
-                                <td>@c.PaymentTerms</td>
-                                <td>@c.Phone</td>
-                                <td><span class="zqm-badge @(c.Status=="Active"?"passed":"closed")">@c.Status</span></td>
-                                <td><a asp-page="/SD/Customer/Display" asp-route-id="@c.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/SD/Customer/Edit" asp-route-id="@c.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!Model.Customers.Any()) { <tr><td colspan="7" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No customers found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<partial name="_ModuleLayout" model="vm" />
 
-        <!-- Inquiries Tab -->
-        <div class="zqm-tab-panel" id="tab-inquiries">
-            <div class="zqm-results-header"><h4>Inquiries</h4><div><a asp-page="/SD/Inquiry/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>Create Inquiry</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Inquiry #</th><th>Customer</th><th>Description</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var i in Model.Inquiries)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@i.InquiryNumber</td>
-                                <td>@i.CustomerName</td>
-                                <td>@i.Description</td>
-                                <td><span class="zqm-badge @(i.Status=="Open"?"info":i.Status=="Closed"?"closed":"passed")">@i.Status</span></td>
-                                <td>@i.Date.ToString("yyyy-MM-dd")</td>
-                                <td><a asp-page="/SD/Inquiry/Display" asp-route-id="@i.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/SD/Inquiry/Edit" asp-route-id="@i.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!Model.Inquiries.Any()) { <tr><td colspan="6" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No inquiries found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Quotations Tab -->
-        <div class="zqm-tab-panel" id="tab-quotations">
-            <div class="zqm-results-header"><h4>Quotations</h4><div><a asp-page="/SD/Quotation/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>Create Quotation</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Quotation #</th><th>Customer</th><th>Amount</th><th>Valid Until</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var q in Model.Quotations)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@q.QuoteNumber</td>
-                                <td>@q.CustomerName</td>
-                                <td>@q.Amount.ToString("C2")</td>
-                                <td>@q.ValidUntil.ToString("yyyy-MM-dd")</td>
-                                <td><span class="zqm-badge @(q.Status=="Draft"||q.Status=="Sent"?"info":q.Status=="Accepted"?"passed":q.Status=="Rejected"?"failed":"closed")">@q.Status</span></td>
-                                <td>@q.Date.ToString("yyyy-MM-dd")</td>
-                                <td><a asp-page="/SD/Quotation/Display" asp-route-id="@q.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/SD/Quotation/Edit" asp-route-id="@q.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!Model.Quotations.Any()) { <tr><td colspan="7" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No quotations found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Sales Orders Tab -->
-        <div class="zqm-tab-panel" id="tab-orders">
-            <div class="zqm-results-header"><h4>Sales Orders</h4><div><a asp-page="/SD/SalesOrder/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>Create Sales Order</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>SO Number</th><th>Customer</th><th>Items</th><th>Amount</th><th>Status</th><th>Order Date</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var o in Model.SalesOrders)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@o.OrderNumber</td>
-                                <td>@o.CustomerName</td>
-                                <td>@o.ItemCount</td>
-                                <td>@o.Amount.ToString("C2")</td>
-                                <td><span class="zqm-badge @(o.Status=="Completed"?"passed":o.Status=="Confirmed"||o.Status=="Pending"?"info":o.Status=="Cancelled"?"failed":"warning")">@o.Status</span></td>
-                                <td>@o.OrderDate.ToString("yyyy-MM-dd")</td>
-                                <td><a asp-page="/SD/SalesOrder/Display" asp-route-id="@o.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/SD/SalesOrder/Edit" asp-route-id="@o.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!Model.SalesOrders.Any()) { <tr><td colspan="7" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No sales orders found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Deliveries Tab -->
-        <div class="zqm-tab-panel" id="tab-deliveries">
-            <div class="zqm-results-header"><h4>Deliveries</h4><div><a asp-page="/SD/Delivery/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>Create Delivery</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Delivery #</th><th>SO Reference</th><th>Customer</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var d in Model.Deliveries)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@d.DeliveryNumber</td>
-                                <td>@d.SoNumber</td>
-                                <td>@d.CustomerName</td>
-                                <td><span class="zqm-badge @(d.Status=="Delivered"?"passed":d.Status=="Shipped"?"info":"warning")">@d.Status</span></td>
-                                <td>@d.Date.ToString("yyyy-MM-dd")</td>
-                                <td><a asp-page="/SD/Delivery/Display" asp-route-id="@d.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/SD/Delivery/Edit" asp-route-id="@d.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!Model.Deliveries.Any()) { <tr><td colspan="6" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No deliveries found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Billing Tab -->
-        <div class="zqm-tab-panel" id="tab-billing">
-            <div class="zqm-results-header"><h4>Billing Documents</h4><div><a asp-page="/SD/Billing/Create" class="zqm-btn" style="background:#1565c0;border-color:#1565c0"><svg class="bi bi-plus me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-plus"></use></svg>Create Billing Document</a></div></div>
-            <div class="zqm-table-wrap">
-                <table class="zqm-table">
-                    <thead><tr><th>Billing #</th><th>SO Reference</th><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
-                    <tbody>
-                        @foreach (var b in Model.BillingDocuments)
-                        {
-                            <tr>
-                                <td style="font-weight:600;color:#1565c0">@b.DocumentNumber</td>
-                                <td>@b.SoNumber</td>
-                                <td>@b.CustomerName</td>
-                                <td>@b.Amount.ToString("C2")</td>
-                                <td><span class="zqm-badge @(b.Status=="Paid"?"passed":b.Status=="Overdue"?"failed":"info")">@b.Status</span></td>
-                                <td>@b.Date.ToString("yyyy-MM-dd")</td>
-                                <td><a asp-page="/SD/Billing/Display" asp-route-id="@b.Id" class="zqm-act"><svg class="bi bi-eye me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-eye"></use></svg>View</a> <a asp-page="/SD/Billing/Edit" asp-route-id="@b.Id" class="zqm-act"><svg class="bi bi-pencil me-1" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-pencil"></use></svg>Edit</a></td>
-                            </tr>
-                        }
-                        @if (!Model.BillingDocuments.Any()) { <tr><td colspan="7" class="zqm-empty"><svg class="bi bi-inbox" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-inbox"></use></svg><div>No billing documents found</div></td></tr> }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-document.querySelectorAll('#sdTabs .zqm-tab-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        document.querySelectorAll('#sdTabs .zqm-tab-btn').forEach(function(b) { b.classList.remove('active'); });
-        document.querySelectorAll('.zqm-tab-panel').forEach(function(p) { p.classList.remove('active'); });
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-    });
-});
-</script>
+@section Scripts {
+    <script src="~/js/module-layout.js" asp-append-version="true"></script>
+}

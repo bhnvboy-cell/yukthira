@@ -174,6 +174,8 @@ public class TransactionCodeEntityConfiguration : IEntityTypeConfiguration<Trans
     public void Configure(EntityTypeBuilder<TransactionCodeEntity> builder)
     {
         builder.ToTable("transaction_codes", "yuktira_transaction");
+        // Legacy SQL seeds insert rows without page_type; the default keeps them valid.
+        builder.Property(e => e.PageType).HasDefaultValue("CreateChange");
     }
 }
 

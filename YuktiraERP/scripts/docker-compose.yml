@@ -1,25 +1,22 @@
-version: '3.8'
-
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: yuktira-postgres
     environment:
       POSTGRES_DB: yuktira_erp
-      POSTGRES_USER: yuktira_admin
-      POSTGRES_PASSWORD: <your-db-password>
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yuktira_demo_pass}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ../database/scripts:/docker-entrypoint-initdb.d
     networks:
       - yuktira-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U yuktira_admin -d yuktira_erp"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U postgres -d yuktira_erp"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     restart: unless-stopped
 
   api:
@@ -28,11 +25,14 @@ services:
       dockerfile: scripts/Dockerfile.api
     container_name: yuktira-api
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__YuktiraDb: "Host=postgres;Port=5432;Database=yuktira_erp;Username=yuktira_admin;Password=<your-db-password>"
-      Jwt__Secret: "<your-jwt-secret-min-32-chars>"
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: "http://+:5000"
+      YUKTIRA_DEMO_MODE: ${YUKTIRA_DEMO_MODE:-true}
+      ConnectionStrings__YuktiraDb: "Host=postgres;Port=5432;Database=yuktira_erp;Username=postgres;Password=${POSTGRES_PASSWORD:-yuktira_demo_pass};Maximum Pool Size=200;Timeout=15"
+      Jwt__Secret: "${JWT_SECRET:-YuktiraDemoOnlyJwtSecretKeyChangeInProduction_Min32Chars!}"
       Jwt__Issuer: "YuktiraERP"
       Jwt__Audience: "YuktiraERPUsers"
+      Encryption__Key: "${ENCRYPTION_KEY:-ABCDEFGHIJKLMNOPQRSTUVWXYZ12345678901234567890==}"
     ports:
       - "5000:5000"
     depends_on:
@@ -48,40 +48,21 @@ services:
       dockerfile: scripts/Dockerfile.web
     container_name: yuktira-web
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__YuktiraDb: "Host=postgres;Port=5432;Database=yuktira_erp;Username=yuktira_admin;Password=<your-db-password>"
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: "http://+:5001"
+      YUKTIRA_DEMO_MODE: ${YUKTIRA_DEMO_MODE:-true}
+      ApiBaseUrl: "http://api:5000"
+      ConnectionStrings__YuktiraDb: "Host=postgres;Port=5432;Database=yuktira_erp;Username=postgres;Password=${POSTGRES_PASSWORD:-yuktira_demo_pass};Maximum Pool Size=200;Timeout=15"
+      Jwt__Secret: "${JWT_SECRET:-YuktiraDemoOnlyJwtSecretKeyChangeInProduction_Min32Chars!}"
+      Jwt__Issuer: "YuktiraERP"
+      Jwt__Audience: "YuktiraERPUsers"
     ports:
       - "5001:5001"
     depends_on:
-      - api
-    networks:
-      - yuktira-network
-    restart: unless-stopped
-
-  apache:
-    image: httpd:2.4-alpine
-    container_name: yuktira-apache
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ../apache-config/yuktira-erp.conf:/usr/local/apache2/conf/extra/yuktira-erp.conf
-      # httpd.conf not provided; uses default Apache config + Include extra/yuktira-erp.conf
-      # - ../apache-config/httpd.conf:/usr/local/apache2/conf/httpd.conf
-      - ../src/YuktiraERP.Web/wwwroot:/var/www/yuktira/web
-      - ./ssl:/etc/ssl/certs
-    depends_on:
-      - api
-      - web
-    networks:
-      - yuktira-network
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    container_name: yuktira-redis
-    ports:
-      - "6379:6379"
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
     networks:
       - yuktira-network
     restart: unless-stopped

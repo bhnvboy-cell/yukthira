@@ -98,8 +98,29 @@ public class AuthService : IAuthService
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             ExpiresAt = expiresAt,
+            MustChangePassword = user.MustChangePassword,
             UserProfile = userProfile
         };
+    }
+
+    public async Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
+    {
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
+        if (user == null)
+            throw new UnauthorizedAccessException("User not found");
+
+        var verify = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword);
+        if (verify == PasswordVerificationResult.Failed)
+            throw new UnauthorizedAccessException("Current password is incorrect");
+
+        var minLen = await GetConfigIntAsync("auth.password_min_length", 8);
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < minLen)
+            throw new InvalidOperationException($"New password must be at least {minLen} characters");
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
+        user.MustChangePassword = false;
+        user.PasswordChangedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
     }
 
     public async Task LogoutAsync(Guid userId)

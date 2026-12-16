@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using YuktiraERP.Core.Domain.Audit;
 using YuktiraERP.Core.Domain.Common;
@@ -17,9 +18,15 @@ namespace YuktiraERP.Infrastructure.Data;
 
 public class YuktiraDbContext : DbContext
 {
+    private readonly YuktiraERP.Core.Interfaces.ITenantContext? _tenantContext;
     public Guid? TenantId { get; set; }
+    private Guid? EffectiveTenantId => TenantId ?? (_tenantContext != null && _tenantContext.TenantId != Guid.Empty ? _tenantContext.TenantId : null);
 
-    public YuktiraDbContext(DbContextOptions<YuktiraDbContext> options) : base(options) { }
+    public YuktiraDbContext(DbContextOptions<YuktiraDbContext> options, YuktiraERP.Core.Interfaces.ITenantContext? tenantContext = null)
+        : base(options)
+    {
+        _tenantContext = tenantContext;
+    }
 
     // MM
     public DbSet<MaterialMasterEntity> MaterialMasters => Set<MaterialMasterEntity>();
@@ -53,6 +60,8 @@ public class YuktiraDbContext : DbContext
     public DbSet<QmInspectionPlanHeaderEntity> QmInspectionPlanHeaders => Set<QmInspectionPlanHeaderEntity>();
     public DbSet<QmInspectionPlanOperationEntity> QmInspectionPlanOperations => Set<QmInspectionPlanOperationEntity>();
     public DbSet<QmInspectionPlanMicEntity> QmInspectionPlanMics => Set<QmInspectionPlanMicEntity>();
+    public DbSet<QmAuditLogEntity> QmAuditLogs => Set<QmAuditLogEntity>();
+    public DbSet<QmVendorRatingEntity> QmVendorRatings => Set<QmVendorRatingEntity>();
     public DbSet<InspectionResultEntity> InspectionResults => Set<InspectionResultEntity>();
     public DbSet<UsageDecisionEntity> UsageDecisions => Set<UsageDecisionEntity>();
     public DbSet<QualityNotificationEntity> QualityNotifications => Set<QualityNotificationEntity>();
@@ -163,6 +172,25 @@ public class YuktiraDbContext : DbContext
     public DbSet<PluginSettingEntity> PluginSettings => Set<PluginSettingEntity>();
     public DbSet<PluginTenantPermissionEntity> PluginTenantPermissions => Set<PluginTenantPermissionEntity>();
     public DbSet<NumberRangeDefinitionEntity> NumberRangeDefinitions => Set<NumberRangeDefinitionEntity>();
+    public DbSet<DocumentLockEntity> DocumentLocks => Set<DocumentLockEntity>();
+    public DbSet<StatusTransitionRuleEntity> StatusTransitionRules => Set<StatusTransitionRuleEntity>();
+    public DbSet<DocumentStatusLogEntity> DocumentStatusLogs => Set<DocumentStatusLogEntity>();
+    public DbSet<ExceptionWorklistItemEntity> ExceptionWorklistItems => Set<ExceptionWorklistItemEntity>();
+    public DbSet<AutomationRuleEntity> AutomationRules => Set<AutomationRuleEntity>();
+    public DbSet<AutomationLogEntity> AutomationLogs => Set<AutomationLogEntity>();
+    public DbSet<ScheduledJobEntity> ScheduledJobs => Set<ScheduledJobEntity>();
+    public DbSet<JobRunHistoryEntity> JobRunHistories => Set<JobRunHistoryEntity>();
+    public DbSet<ElectronicSignatureEntity> ElectronicSignatures => Set<ElectronicSignatureEntity>();
+    public DbSet<DraftDocumentEntity> DraftDocuments => Set<DraftDocumentEntity>();
+    public DbSet<ValueHelpUsageEntity> ValueHelpUsages => Set<ValueHelpUsageEntity>();
+    public DbSet<DocumentFieldControlEntity> DocumentFieldControls => Set<DocumentFieldControlEntity>();
+    public DbSet<SelectionVariantEntity> SelectionVariants => Set<SelectionVariantEntity>();
+    public DbSet<MassChangeRunEntity> MassChangeRuns => Set<MassChangeRunEntity>();
+    public DbSet<OfflineQueueEntryEntity> OfflineQueueEntries => Set<OfflineQueueEntryEntity>();
+    public DbSet<OutputRuleEntity> OutputRules => Set<OutputRuleEntity>();
+    public DbSet<MigrationLoadEntity> MigrationLoads => Set<MigrationLoadEntity>();
+    public DbSet<ApprovalDelegationEntity> ApprovalDelegations => Set<ApprovalDelegationEntity>();
+    public DbSet<FirefighterSessionEntity> FirefighterSessions => Set<FirefighterSessionEntity>();
     // Transaction Codes
     public DbSet<MigrationEntity> Migrations => Set<MigrationEntity>();
     public DbSet<TransactionCodeEntity> TransactionCodes => Set<TransactionCodeEntity>();
@@ -195,10 +223,97 @@ public class YuktiraDbContext : DbContext
     public DbSet<BatchMovementEntity> BatchMovements => Set<BatchMovementEntity>();
     public DbSet<RecallEntity> Recalls => Set<RecallEntity>();
     public DbSet<FiscalPeriodEntity> FiscalPeriods => Set<FiscalPeriodEntity>();
+    public DbSet<AccountDeterminationRuleEntity> AccountDeterminationRules => Set<AccountDeterminationRuleEntity>();
+    public DbSet<OrgStructureEntity> OrgStructures => Set<OrgStructureEntity>();
+    public DbSet<TransportPackageEntity> TransportPackages => Set<TransportPackageEntity>();
+    public DbSet<TenantIdentityProviderEntity> TenantIdentityProviders => Set<TenantIdentityProviderEntity>();
+    public DbSet<MfaRecoveryCodeEntity> MfaRecoveryCodes => Set<MfaRecoveryCodeEntity>();
+    public DbSet<WebAuthnCredentialEntity> WebAuthnCredentials => Set<WebAuthnCredentialEntity>();
+    public DbSet<OrgAuthorizationRuleEntity> OrgAuthorizationRules => Set<OrgAuthorizationRuleEntity>();
+    public DbSet<OAuthClientScopeEntity> OAuthClientScopes => Set<OAuthClientScopeEntity>();
+    public DbSet<GdprConsentAndRequestEntity> GdprConsentAndRequests => Set<GdprConsentAndRequestEntity>();
+    public DbSet<LedgerGroupEntity> LedgerGroups => Set<LedgerGroupEntity>();
+    public DbSet<LedgerPostingEntity> LedgerPostings => Set<LedgerPostingEntity>();
+    public DbSet<BankStatementImportEntity> BankStatementImports => Set<BankStatementImportEntity>();
+    public DbSet<ParsedBankStatementLineEntity> ParsedBankStatementLines => Set<ParsedBankStatementLineEntity>();
+    public DbSet<RevenueContractEntity> RevenueContracts => Set<RevenueContractEntity>();
+    public DbSet<RevenueObligationEntity> RevenueObligations => Set<RevenueObligationEntity>();
+    public DbSet<LeaseContractEntity> LeaseContracts => Set<LeaseContractEntity>();
+    public DbSet<FixedAssetEventEntity> FixedAssetEvents => Set<FixedAssetEventEntity>();
+    public DbSet<CloseCockpitTaskEntity> CloseCockpitTasks => Set<CloseCockpitTaskEntity>();
+    public DbSet<ConsolidationRuleEntity> ConsolidationRules => Set<ConsolidationRuleEntity>();
+    public DbSet<BudgetCommitmentEntity> BudgetCommitments => Set<BudgetCommitmentEntity>();
+    public DbSet<RebateAgreementEntity> RebateAgreements => Set<RebateAgreementEntity>();
+    public DbSet<ProductAllocationRuleEntity> ProductAllocationRules => Set<ProductAllocationRuleEntity>();
+    public DbSet<SalesContractScheduleEntity> SalesContractSchedules => Set<SalesContractScheduleEntity>();
+    public DbSet<ProcurementRfxEntity> ProcurementRfx => Set<ProcurementRfxEntity>();
+    public DbSet<ProcurementBidEntity> ProcurementBids => Set<ProcurementBidEntity>();
+    public DbSet<ProcurementContractEntity> ProcurementContracts => Set<ProcurementContractEntity>();
+    public DbSet<SupplierEvaluationEntity> SupplierEvaluations => Set<SupplierEvaluationEntity>();
+    public DbSet<ProductCostEstimateEntity> ProductCostEstimates => Set<ProductCostEstimateEntity>();
+    public DbSet<VariantClassEntity> VariantClasses => Set<VariantClassEntity>();
+    public DbSet<EngineeringChangeOrderEntity> EngineeringChangeOrders => Set<EngineeringChangeOrderEntity>();
+    public DbSet<KanbanControlCycleEntity> KanbanControlCycles => Set<KanbanControlCycleEntity>();
+    public DbSet<SerializationEpcisEventEntity> SerializationEpcisEvents => Set<SerializationEpcisEventEntity>();
+    public DbSet<FreightOrderEntity> FreightOrders => Set<FreightOrderEntity>();
+    public DbSet<DemandPlanEntity> DemandPlans => Set<DemandPlanEntity>();
+    public DbSet<MesOutboxSyncEntity> MesOutboxSyncs => Set<MesOutboxSyncEntity>();
+    public DbSet<ShiftRosterEntity> ShiftRosters => Set<ShiftRosterEntity>();
+    public DbSet<ExpenseClaimEntity> ExpenseClaims => Set<ExpenseClaimEntity>();
+    public DbSet<OnboardingChecklistEntity> OnboardingChecklists => Set<OnboardingChecklistEntity>();
+    public DbSet<LearningRecordEntity> LearningRecords => Set<LearningRecordEntity>();
+    public DbSet<PayrollPackRunEntity> PayrollPackRuns => Set<PayrollPackRunEntity>();
+    public DbSet<MarketingJourneyEntity> MarketingJourneys => Set<MarketingJourneyEntity>();
+    public DbSet<SemanticMetricDefinitionEntity> SemanticMetricDefinitions => Set<SemanticMetricDefinitionEntity>();
+    public DbSet<ForecastModelRegistryEntity> ForecastModelRegistries => Set<ForecastModelRegistryEntity>();
+    public DbSet<CustomEntityFieldEntity> CustomEntityFields => Set<CustomEntityFieldEntity>();
+    public DbSet<CustomFieldValueEntity> CustomFieldValues => Set<CustomFieldValueEntity>();
+    public DbSet<IntegrationConnectorConfigEntity> IntegrationConnectorConfigs => Set<IntegrationConnectorConfigEntity>();
+    public DbSet<OutboundEventSubscriptionEntity> OutboundEventSubscriptions => Set<OutboundEventSubscriptionEntity>();
+    public DbSet<TenantTranslationOverrideEntity> TenantTranslationOverrides => Set<TenantTranslationOverrideEntity>();
     public DbSet<BankReconciliationEntity> BankReconciliations => Set<BankReconciliationEntity>();
     public DbSet<PaymentEntity> Payments => Set<PaymentEntity>();
     public DbSet<DepreciationScheduleEntity> DepreciationSchedules => Set<DepreciationScheduleEntity>();
     public DbSet<ApprovalStepEntity> ApprovalSteps => Set<ApprovalStepEntity>();
+    // Wave 2 depth (Phases 4-8)
+    public DbSet<ConsolidationOwnershipEntity> ConsolidationOwnerships => Set<ConsolidationOwnershipEntity>();
+    public DbSet<ConsolidationRunEntity> ConsolidationRuns => Set<ConsolidationRunEntity>();
+    public DbSet<ConsolidationRunLineEntity> ConsolidationRunLines => Set<ConsolidationRunLineEntity>();
+    public DbSet<ConsolidationIntercompanyEntity> ConsolidationIntercompanys => Set<ConsolidationIntercompanyEntity>();
+    public DbSet<AssetComponentEntity> AssetComponents => Set<AssetComponentEntity>();
+    public DbSet<ComponentDepreciationLineEntity> ComponentDepreciationLines => Set<ComponentDepreciationLineEntity>();
+    public DbSet<BudgetLineEntity> BudgetLines => Set<BudgetLineEntity>();
+    public DbSet<BudgetEncumbranceEntity> BudgetEncumbrances => Set<BudgetEncumbranceEntity>();
+    public DbSet<ImportQuarantineEntity> ImportQuarantines => Set<ImportQuarantineEntity>();
+    public DbSet<StatutoryArtifactEntity> StatutoryArtifacts => Set<StatutoryArtifactEntity>();
+    public DbSet<AtpReservationEntity> AtpReservations => Set<AtpReservationEntity>();
+    public DbSet<CpQRuleEntity> CpQRules => Set<CpQRuleEntity>();
+    public DbSet<CpQQuoteSnapshotEntity> CpQQuoteSnapshots => Set<CpQQuoteSnapshotEntity>();
+    public DbSet<InventoryOwnershipEntity> InventoryOwnerships => Set<InventoryOwnershipEntity>();
+    public DbSet<ContractReleaseEntity> ContractReleases => Set<ContractReleaseEntity>();
+    public DbSet<SubcontractComponentEntity> SubcontractComponents => Set<SubcontractComponentEntity>();
+    public DbSet<VariantSelectionSnapshotEntity> VariantSelectionSnapshots => Set<VariantSelectionSnapshotEntity>();
+    public DbSet<EngineeringChangeRevisionEntity> EngineeringChangeRevisions => Set<EngineeringChangeRevisionEntity>();
+    public DbSet<WarehouseHandlingUnitEntity> WarehouseHandlingUnits => Set<WarehouseHandlingUnitEntity>();
+    public DbSet<WarehouseTaskEntity> WarehouseTasks => Set<WarehouseTaskEntity>();
+    public DbSet<RecallTraversalEntity> RecallTraversals => Set<RecallTraversalEntity>();
+    public DbSet<TransportLoadEntity> TransportLoads => Set<TransportLoadEntity>();
+    public DbSet<FreightRateEntity> FreightRates => Set<FreightRateEntity>();
+    public DbSet<RecruitmentRequisitionEntity> RecruitmentRequisitions => Set<RecruitmentRequisitionEntity>();
+    public DbSet<CandidateEntity> Candidates => Set<CandidateEntity>();
+    public DbSet<TalentReviewEntity> TalentReviews => Set<TalentReviewEntity>();
+    public DbSet<TravelRequestEntity> TravelRequests => Set<TravelRequestEntity>();
+    public DbSet<CrmConsentEntity> CrmConsents => Set<CrmConsentEntity>();
+    public DbSet<CrmSuppressionEntity> CrmSuppressions => Set<CrmSuppressionEntity>();
+    public DbSet<CampaignSendLogEntity> CampaignSendLogs => Set<CampaignSendLogEntity>();
+    public DbSet<SemanticQueryBudgetEntity> SemanticQueryBudgets => Set<SemanticQueryBudgetEntity>();
+    public DbSet<ModelLifecycleEntity> ModelLifecycles => Set<ModelLifecycleEntity>();
+    public DbSet<CustomSchemaVersionEntity> CustomSchemaVersions => Set<CustomSchemaVersionEntity>();
+    public DbSet<CustomSchemaMigrationEntity> CustomSchemaMigrations => Set<CustomSchemaMigrationEntity>();
+    public DbSet<ConnectorOutboundAttemptEntity> ConnectorOutboundAttempts => Set<ConnectorOutboundAttemptEntity>();
+    public DbSet<ConnectorDeadLetterEntity> ConnectorDeadLetters => Set<ConnectorDeadLetterEntity>();
+    public DbSet<MobileDeviceRegistrationEntity> MobileDeviceRegistrations => Set<MobileDeviceRegistrationEntity>();
+    public DbSet<OfflineSyncConflictEntity> OfflineSyncConflicts => Set<OfflineSyncConflictEntity>();
     // Movement Type Registry (MIGO)
     public DbSet<MovementTypeEntity> MovementTypes => Set<MovementTypeEntity>();
     public DbSet<MovementTypeCategoryEntity> MovementTypeCategories => Set<MovementTypeCategoryEntity>();
@@ -357,6 +472,7 @@ public class YuktiraDbContext : DbContext
     public DbSet<Warehouse> MasterWarehouses => Set<Warehouse>();
     public DbSet<WarehouseBin> MasterWarehouseBins => Set<WarehouseBin>();
     public DbSet<BusinessPartner> MasterBusinessPartners => Set<BusinessPartner>();
+    public DbSet<BusinessPartnerRole> MasterBusinessPartnerRoles => Set<BusinessPartnerRole>();
     public DbSet<NumberingSeries> MasterNumberingSeries => Set<NumberingSeries>();
 
     public DbSet<ItemBatch> InventoryBatches => Set<ItemBatch>();
@@ -397,23 +513,116 @@ public class YuktiraDbContext : DbContext
     public DbSet<RoutingOperationStep> DomainRoutingOperations => Set<RoutingOperationStep>();
     public DbSet<PlannedOrder> DomainPlannedOrders => Set<PlannedOrder>();
 
+    // Enterprise readiness wave (068-071)
+    public DbSet<ConditionTypeEntity> ConditionTypes => Set<ConditionTypeEntity>();
+    public DbSet<AccessSequenceEntity> AccessSequences => Set<AccessSequenceEntity>();
+    public DbSet<AccessStepEntity> AccessSteps => Set<AccessStepEntity>();
+    public DbSet<ConditionRecordEntity> ConditionRecords => Set<ConditionRecordEntity>();
+    public DbSet<ConditionScaleEntity> ConditionScales => Set<ConditionScaleEntity>();
+    public DbSet<PriceRequestEntity> PriceRequests => Set<PriceRequestEntity>();
+    public DbSet<PriceTraceEntity> PriceTraces => Set<PriceTraceEntity>();
+    public DbSet<RebateAccrualEntity> RebateAccruals => Set<RebateAccrualEntity>();
+    public DbSet<CostEstimateEntity> CostEstimates => Set<CostEstimateEntity>();
+    public DbSet<CostComponentEntity> CostComponents => Set<CostComponentEntity>();
+    public DbSet<CostActivityRateEntity> CostActivityRates => Set<CostActivityRateEntity>();
+    public DbSet<CostSettlementEntity> CostSettlements => Set<CostSettlementEntity>();
+    public DbSet<CostVarianceEntity> CostVariances => Set<CostVarianceEntity>();
+    public DbSet<WipBalanceEntity> WipBalances => Set<WipBalanceEntity>();
+    public DbSet<CountryRuleSetEntity> CountryRuleSets => Set<CountryRuleSetEntity>();
+    public DbSet<PayrollRunEntity> PayrollRuns => Set<PayrollRunEntity>();
+    public DbSet<PayrollRunLineEntity> PayrollRunLines => Set<PayrollRunLineEntity>();
+    public DbSet<EosbAccrualEntity> EosbAccruals => Set<EosbAccrualEntity>();
+    public DbSet<WpsBatchEntity> WpsBatches => Set<WpsBatchEntity>();
+    public DbSet<PayrollTaxRuleEntity> PayrollTaxRules => Set<PayrollTaxRuleEntity>();
+    public DbSet<EInvoiceSubmissionEntity> EInvoiceSubmissions => Set<EInvoiceSubmissionEntity>();
+    public DbSet<PermissionEntity> PermissionEntities => Set<PermissionEntity>();
+    public DbSet<RolePermissionEntity> RolePermissionEntities => Set<RolePermissionEntity>();
+    public DbSet<OrgAssignmentEntity> OrgAssignments => Set<OrgAssignmentEntity>();
+    public DbSet<PolicyRuleEntity> PolicyRules => Set<PolicyRuleEntity>();
+    public DbSet<FieldPolicyEntity> FieldPolicies => Set<FieldPolicyEntity>();
+    public DbSet<StepUpChallengeEntity> StepUpChallenges => Set<StepUpChallengeEntity>();
+    public DbSet<ScimResourceEntity> ScimResources => Set<ScimResourceEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureEntities(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(YuktiraDbContext).Assembly);
         modelBuilder.ApplyPhase3Configurations();
         modelBuilder.ApplyPhase4Configurations();
+        modelBuilder.ApplyEnterpriseReadinessConfigurations();
+        modelBuilder.ApplyWave2DepthConfigurations();
+        ApplyLegacyInsertDefaults(modelBuilder);
         base.OnModelCreating(modelBuilder);
     }
 
-    private static void ConfigureEntities(ModelBuilder mb)
+    /// <summary>
+    /// Legacy SQL seed scripts insert into EF-owned tables without every column.
+    /// Non-nullable columns get a safe database default so those inserts keep
+    /// working; the application always writes real values through EF.
+    /// </summary>
+    private static void ApplyLegacyInsertDefaults(ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                var hasDefault =
+                    property.FindAnnotation(Microsoft.EntityFrameworkCore.Metadata.RelationalAnnotationNames.DefaultValue) != null ||
+                    property.FindAnnotation(Microsoft.EntityFrameworkCore.Metadata.RelationalAnnotationNames.DefaultValueSql) != null;
+                if (property.IsPrimaryKey() || hasDefault)
+                    continue;
+                if (property.ValueGenerated != Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never)
+                    continue;
+                if (property.IsNullable)
+                    continue;
+
+                var type = property.ClrType;
+                if (type == typeof(string)) property.SetDefaultValue("");
+                else if (type == typeof(decimal)) property.SetDefaultValueSql("0");
+                else if (type == typeof(int)) property.SetDefaultValueSql("0");
+                else if (type == typeof(long)) property.SetDefaultValueSql("0");
+                else if (type == typeof(bool)) property.SetDefaultValueSql("false");
+                else if (type == typeof(DateTime)) property.SetDefaultValueSql("CURRENT_TIMESTAMP");
+                else if (type == typeof(Guid)) property.SetDefaultValueSql("'00000000-0000-0000-0000-000000000000'");
+            }
+        }
+    }
+
+    private void ConfigureEntities(ModelBuilder mb)
     {
         foreach (var type in typeof(EntityBase).Assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract && t.BaseType == typeof(EntityBase)))
         {
             var entity = mb.Entity(type);
             entity.HasKey(nameof(EntityBase.Id));
             entity.Property(nameof(EntityBase.CreatedAt)).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            var tenantProp = type.GetProperty("TenantId");
+            if (tenantProp != null && tenantProp.PropertyType == typeof(Guid))
+            {
+                entity.HasQueryFilter(BuildTenantFilter(type));
+            }
         }
+    }
+
+    private LambdaExpression BuildTenantFilter(Type entityType)
+    {
+        var param = Expression.Parameter(entityType, "e");
+        var tenantProp = Expression.Convert(Expression.Property(param, "TenantId"), typeof(Guid?));
+        var ctxExpr = Expression.Constant(this);
+        var effectiveProp = Expression.Property(ctxExpr, nameof(EffectiveTenantId));
+        var isNull = Expression.Equal(effectiveProp, Expression.Constant(null, typeof(Guid?)));
+        var eq = Expression.Equal(tenantProp, effectiveProp);
+
+        // In production every context is created by DI with an ITenantContext.
+        // There the filter fails closed: no resolved tenant → no rows.
+        // Contexts built without a tenant context (tests, migrations, system
+        // operations) keep the compatibility behaviour: unscoped reads all,
+        // scoped reads only the matching tenant.
+        var body = _tenantContext != null
+            ? (Expression)Expression.AndAlso(Expression.Not(isNull), eq)
+            : Expression.OrElse(isNull, eq);
+
+        return Expression.Lambda(body, param);
     }
 
     public override int SaveChanges() { ApplyAudit(); return base.SaveChanges(); }
@@ -421,10 +630,28 @@ public class YuktiraDbContext : DbContext
 
     private void ApplyAudit()
     {
+        var effectiveTid = EffectiveTenantId;
         foreach (var entry in ChangeTracker.Entries<EntityBase>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.CreatedAt = DateTime.UtcNow;
-            if (entry.State == EntityState.Modified) { entry.Entity.UpdatedAt = DateTime.UtcNow; entry.Property(nameof(EntityBase.CreatedAt)).IsModified = false; }
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = DateTime.UtcNow;
+                if (effectiveTid.HasValue)
+                {
+                    var tenantProp = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "TenantId");
+                    if (tenantProp != null && tenantProp.CurrentValue is Guid g && g == Guid.Empty)
+                        tenantProp.CurrentValue = effectiveTid.Value;
+                }
+            }
+            if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAt = DateTime.UtcNow;
+                entry.Property(nameof(EntityBase.CreatedAt)).IsModified = false;
+
+                var versionProp = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "Version");
+                if (versionProp != null && versionProp.CurrentValue is int ver)
+                    versionProp.CurrentValue = ver + 1;
+            }
         }
     }
 }

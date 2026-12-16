@@ -1,0 +1,165 @@
+/* ==========================================================================
+   YuktiraERP design tokens (U2)
+   Single source of truth for colors, spacing, type, radius, elevation, motion.
+   Themes and light/dark are token sets only: components must consume these
+   variables and must not define per-theme overrides.
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+    /* color */
+    --yk-color-primary: #2563eb;
+    --yk-color-primary-hover: #1d4ed8;
+    --yk-color-success: #059669;
+    --yk-color-warning: #d97706;
+    --yk-color-danger: #dc2626;
+    --yk-color-info: #0891b2;
+    --yk-color-bg: #f6f7fb;
+    --yk-color-surface: #ffffff;
+    --yk-color-surface-alt: #f1f3f9;
+    --yk-color-border: #d7dce7;
+    --yk-color-text: #111827;
+    --yk-color-text-muted: #6b7280;
+    --yk-color-text-inverse: #ffffff;
+    --yk-color-focus: #2563eb;
+
+    /* spacing (4px scale) */
+    --yk-space-1: 4px;
+    --yk-space-2: 8px;
+    --yk-space-3: 12px;
+    --yk-space-4: 16px;
+    --yk-space-5: 24px;
+    --yk-space-6: 32px;
+
+    /* type */
+    --yk-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --yk-font-size-xs: 11px;
+    --yk-font-size-sm: 12px;
+    --yk-font-size-md: 14px;
+    --yk-font-size-lg: 16px;
+    --yk-font-size-xl: 20px;
+    --yk-font-weight-regular: 400;
+    --yk-font-weight-medium: 500;
+    --yk-font-weight-bold: 600;
+
+    /* radius */
+    --yk-radius-sm: 4px;
+    --yk-radius-md: 8px;
+    --yk-radius-lg: 12px;
+    --yk-radius-pill: 999px;
+
+    /* elevation */
+    --yk-elevation-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+    --yk-elevation-2: 0 2px 8px rgba(16, 24, 40, 0.10);
+    --yk-elevation-3: 0 8px 24px rgba(16, 24, 40, 0.16);
+
+    /* motion */
+    --yk-motion-fast: 120ms;
+    --yk-motion-normal: 200ms;
+    --yk-motion-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+    --yk-color-primary: #60a5fa;
+    --yk-color-primary-hover: #93c5fd;
+    --yk-color-success: #34d399;
+    --yk-color-warning: #fbbf24;
+    --yk-color-danger: #f87171;
+    --yk-color-info: #22d3ee;
+    --yk-color-bg: #0b1220;
+    --yk-color-surface: #111a2c;
+    --yk-color-surface-alt: #18233a;
+    --yk-color-border: #2a3650;
+    --yk-color-text: #e5e9f2;
+    --yk-color-text-muted: #9aa5ba;
+    --yk-color-text-inverse: #0b1220;
+    --yk-color-focus: #60a5fa;
+
+    --yk-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --yk-elevation-2: 0 2px 8px rgba(0, 0, 0, 0.5);
+    --yk-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --yk-motion-fast: 0ms;
+        --yk-motion-normal: 0ms;
+    }
+}
+
+/* Bootstrap outline buttons: darker text to meet WCAG AA on light surfaces. */
+.btn-outline-info { color: #0b7285; border-color: #0b7285; }
+.btn-outline-info:hover { background: #0b7285; border-color: #0b7285; color: #ffffff; }
+.btn-outline-warning { color: #7a4f01; border-color: #7a4f01; }
+.btn-outline-warning:hover { background: #7a4f01; border-color: #7a4f01; color: #ffffff; }
+.btn-outline-success { color: #146c43; border-color: #146c43; }
+.btn-outline-success:hover { background: #146c43; border-color: #146c43; color: #ffffff; }
+.btn-outline-primary { color: #1d4ed8; border-color: #1d4ed8; }
+.btn-outline-primary:hover { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+.btn-outline-secondary { color: #4b5563; border-color: #4b5563; }
+.btn-outline-secondary:hover { background: #4b5563; border-color: #4b5563; color: #ffffff; }
+.btn-outline-danger { color: #b02a37; border-color: #b02a37; }
+.btn-outline-danger:hover { background: #b02a37; border-color: #b02a37; color: #ffffff; }
+
+[data-theme="dark"] .btn-outline-info { color: #67e8f9; border-color: #67e8f9; }
+[data-theme="dark"] .btn-outline-warning { color: #fcd34d; border-color: #fcd34d; }
+[data-theme="dark"] .btn-outline-success { color: #6ee7b7; border-color: #6ee7b7; }
+[data-theme="dark"] .btn-outline-primary { color: #93c5fd; border-color: #93c5fd; }
+[data-theme="dark"] .btn-outline-secondary { color: #cbd5e1; border-color: #cbd5e1; }
+[data-theme="dark"] .btn-outline-danger { color: #fca5a5; border-color: #fca5a5; }
+
+/* Low-contrast Bootstrap text/badge/button utilities on light surfaces (WCAG AA). */
+.text-info { color: #0b7285 !important; }
+.text-warning { color: #7a4f01 !important; }
+.text-success { color: #146c43 !important; }
+.badge.bg-warning { background-color: #7a4f01 !important; color: #ffffff !important; }
+.badge.bg-info { background-color: #0b7285 !important; color: #ffffff !important; }
+.btn-warning { background-color: #a05a00; border-color: #a05a00; color: #ffffff; }
+.btn-info { background-color: #0b7285; border-color: #0b7285; color: #ffffff; }
+
+[data-theme="dark"] .text-info { color: #67e8f9 !important; }
+[data-theme="dark"] .text-warning { color: #fcd34d !important; }
+[data-theme="dark"] .text-success { color: #6ee7b7 !important; }
+
+/* Utility classes built only from tokens. */
+.yk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--yk-space-2);
+    padding: var(--yk-space-2) var(--yk-space-3);
+    border: 1px solid var(--yk-color-border);
+    border-radius: var(--yk-radius-md);
+    background: var(--yk-color-surface);
+    color: var(--yk-color-text);
+    font-family: var(--yk-font-family);
+    font-size: var(--yk-font-size-md);
+    font-weight: var(--yk-font-weight-medium);
+    box-shadow: var(--yk-elevation-1);
+    transition: background var(--yk-motion-fast) var(--yk-motion-easing),
+                border-color var(--yk-motion-fast) var(--yk-motion-easing);
+    cursor: pointer;
+}
+.yk-btn:hover { border-color: var(--yk-color-primary); }
+.yk-btn:focus-visible { outline: 2px solid var(--yk-color-focus); outline-offset: 2px; }
+.yk-btn--primary {
+    background: var(--yk-color-primary);
+    border-color: var(--yk-color-primary);
+    color: var(--yk-color-text-inverse);
+}
+.yk-btn--primary:hover { background: var(--yk-color-primary-hover); }
+.yk-btn--danger { border-color: var(--yk-color-danger); color: var(--yk-color-danger); }
+
+/* Standard toolbar zone (S2) */
+.yk-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--yk-space-1);
+    padding: var(--yk-space-2);
+    background: var(--yk-color-surface-alt);
+    border-bottom: 1px solid var(--yk-color-border);
+}
+.yk-toolbar .yk-shortcut {
+    font-size: var(--yk-font-size-xs);
+    color: var(--yk-color-text-muted);
+    margin-left: var(--yk-space-1);
+}

@@ -1,0 +1,35 @@
+{
+  "profile": "certification",
+  "description": "Repeatable PG18 enterprise scale certification profile (requires 3x runs on documented 32 vCPU / 128 GiB NVMe topology).",
+  "duration": "30m",
+  "rampUp": "10m",
+  "arrivalRateRps": 1000,
+  "maxVUs": 1000,
+  "tenantCount": 500,
+  "activeTenants": 50,
+  "dataset": {
+    "materials": 1000000,
+    "stockMovements": 5000000,
+    "journalLines": 20000000,
+    "openOrders": 250000,
+    "suppliers": 100000
+  },
+  "mixPercent": {
+    "readSearch": 35,
+    "inventoryReceiptIssue": 20,
+    "orderLifecycle": 20,
+    "procurementLifecycle": 15,
+    "balancedJournalPost": 10
+  },
+  "thresholds": {
+    "httpReqFailedRate": 0.01,
+    "p95Ms": 500,
+    "p99Ms": 1200
+  },
+  "requiredEvidence": [
+    "raw_k6_json_3_runs",
+    "hardware_profile_and_nvme_fsync",
+    "pg_stat_statements_and_explain_buffers",
+    "replica_lag_and_pgbouncer_pool_stats"
+  ]
+}

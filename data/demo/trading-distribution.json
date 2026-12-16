@@ -1,0 +1,9 @@
+{
+  "industry": "Trading & Distribution",
+  "version": "3.2.0",
+  "warehouses": [{ "code": "WH-HUB-01", "name": "Central Cross-Docking Hub" }],
+  "materials": [
+    { "code": "TRD-LAP-14", "name": "Enterprise Laptop 14-inch", "type": "TRD", "uom": "EA", "price": 890.00 },
+    { "code": "TRD-DOCK-C", "name": "USB-C Docking Station", "type": "TRD", "uom": "EA", "price": 125.00 }
+  ]
+}

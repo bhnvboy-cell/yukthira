@@ -22,6 +22,9 @@ public class LocalizationService : ILocalizationService
             return new List<LanguageDto>
             {
                 new() { Code = "en", Name = "English", IsActive = true, IsDefault = true },
+                new() { Code = "en-GB", Name = "English (UK)", IsActive = true },
+                new() { Code = "ar", Name = "العربية (Arabic)", IsActive = true },
+                new() { Code = "ar-SA", Name = "العربية (السعودية)", IsActive = true },
                 new() { Code = "hi", Name = "हिन्दी (Hindi)", IsActive = true },
                 new() { Code = "ta", Name = "தமிழ் (Tamil)", IsActive = true },
                 new() { Code = "te", Name = "తెలుగు (Telugu)", IsActive = true },

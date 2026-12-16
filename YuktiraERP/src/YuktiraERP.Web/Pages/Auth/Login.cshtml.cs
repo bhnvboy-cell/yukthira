@@ -44,12 +44,16 @@ public class LoginModel : PageModel
                 new(ClaimTypes.Role, result.UserProfile.Role),
                 new("TenantId", result.UserProfile.TenantId?.ToString() ?? ""),
                 new("IsSuperUser", result.UserProfile.IsSuperUser.ToString().ToLower()),
+                new("MustChangePassword", result.MustChangePassword.ToString().ToLower()),
                 new("AccessToken", result.AccessToken)
             };
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+
+            if (result.MustChangePassword)
+                return RedirectToPage("/Auth/ChangePassword");
 
             return RedirectToPage("/Dashboard/Index");
         }

@@ -469,8 +469,23 @@ public class EdiTransactionProcessor : IEdiTransactionProcessor
         }
     }
 
-    public Task<List<EdiTransactionSummary>> GetPendingTransactionsAsync(Guid tenantId)
+    public async Task<List<EdiTransactionSummary>> GetPendingTransactionsAsync(Guid tenantId)
     {
-        return Task.FromResult(new List<EdiTransactionSummary>());
+        var pending = await _db.EdiTransmissions.AsNoTracking()
+            .Where(t => t.TenantId == tenantId &&
+                (t.Status == EdiTransactionStatus.PendingTranslation || t.Status == EdiTransactionStatus.Received))
+            .OrderByDescending(t => t.CreatedAt)
+            .Take(100)
+            .ToListAsync();
+
+        return pending.Select(t => new EdiTransactionSummary
+        {
+            Id = t.Id,
+            MessageType = t.MessageType,
+            Status = t.Status,
+            ReferenceNumber = t.AcknowledgmentId ?? t.PartnerCode,
+            ReceivedAt = t.CreatedAt,
+            ProcessedAt = t.UpdatedAt
+        }).ToList();
     }
 }

@@ -236,6 +236,14 @@ public class BankService : IBankService
         var statement = await _db.Set<BankStatementEntity>().FindAsync(statementId);
         var account = await _db.Accounts.FindAsync(accountId);
 
+        // H4: the ledger balance is derived from posted GL lines, never a stored total.
+        var ledgerBalance = account == null
+            ? 0m
+            : await _db.GeneralLedgerEntries
+                .Where(g => g.AccountCode == account.AccountCode &&
+                            (statement == null || g.TenantId == statement.TenantId))
+                .SumAsync(g => g.Debit - g.Credit);
+
         var matchedLines = await _db.Set<BankStatementLineEntity>()
             .Where(l => matchedIds.Contains(l.Id) && l.StatementId == statementId)
             .ToListAsync();
@@ -249,7 +257,7 @@ public class BankService : IBankService
             AccountName = account?.AccountName ?? "",
             StatementDate = statement?.StatementDate ?? DateTime.UtcNow,
             StatementBalance = statement?.TotalCredits - statement?.TotalDebits ?? 0,
-            LedgerBalance = account?.Balance ?? 0,
+            LedgerBalance = ledgerBalance,
             Difference = 0,
             Status = "Completed",
             Notes = $"Reconciled {matchedIds.Count} transactions"
@@ -263,7 +271,7 @@ public class BankService : IBankService
             Id = reconciliation.Id,
             AccountId = accountId,
             ReconciledDate = DateTime.UtcNow,
-            OpeningBalance = account?.Balance ?? 0,
+            OpeningBalance = ledgerBalance,
             ClosingBalance = reconciliation.StatementBalance,
             TotalMatched = totalMatched,
             TotalUnmatched = reconciliation.StatementBalance - totalMatched,

@@ -5,6 +5,7 @@ obj/
 *.suo
 *.sln.docstates
 *.userprefs
+.vs/
 *.vs/
 .vscode/
 **/Debug/
@@ -22,12 +23,14 @@ packages/
 # Config (local overrides)
 appsettings.Development.json
 appsettings.Production.json
+**/appsettings.Production.json
 **/appsettings.*.local.json
 
 # Secrets
 **/appsettings.Secrets.json
 **/secrets.json
 password.txt
+cookies.txt
 
 # Development config (may contain local passwords)
 **/appsettings.Development.json
@@ -46,8 +49,12 @@ logs/
 # Docker
 docker-compose.override.yml
 
-# Database backups
+# Database backups & analytics cache
 database/backup/*.sql
+**/backup/*.sql
+*.dump
+*.bak
+data/parquet/
 !database/backup/disaster_recovery.md
 
 # IDE
@@ -61,3 +68,4 @@ database/backup/*.sql
 # Local build caches & scratch
 .nuget_appdata/
 scratch/
+*.mp4

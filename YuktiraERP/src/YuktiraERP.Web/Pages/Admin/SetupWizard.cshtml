@@ -1,0 +1,57 @@
+@page
+@model YuktiraERP.Web.Pages.Admin.SetupWizardModel
+@{ ViewData["Title"] = "Go-Live Setup Wizard"; }
+
+<partial name="_StandardToolbar" model="Model.PageType" />
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-0">Go-Live Setup Wizard</h1>
+            <small class="text-muted">Apply country templates (Chart of Accounts, Tax Codes, Number Ranges) idempotently and track readiness.</small>
+        </div>
+        <a asp-page="/Admin/MigrationCockpit" class="btn btn-sm btn-outline-primary">Migration Cockpit</a>
+    </div>
+
+    <form method="post" asp-page-handler="Apply" class="card mb-4">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" for="CountryCode">Country Template</label>
+                <select id="CountryCode" asp-for="CountryCode" class="form-select form-select-sm">
+                    @foreach (var c in YuktiraERP.Web.Pages.Admin.SetupWizardModel.SupportedCountries) { <option value="@c">@c</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary">Apply Country Template</button>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.ApplyResult != null)
+    {
+        <div class="alert alert-success" role="status">
+            <strong>Applied @Model.ApplyResult.CountryCode:</strong>
+            @Model.ApplyResult.AccountsCreated account(s), @Model.ApplyResult.TaxCodesCreated tax code(s), @Model.ApplyResult.NumberRangesCreated number range(s) created.
+        </div>
+    }
+
+    @if (Model.Checklist != null)
+    {
+        var pct = Model.Checklist.Total > 0 ? (int)Math.Round(100.0 * Model.Checklist.Completed / Model.Checklist.Total) : 0;
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Go-Live Checklist</span>
+                <span class="badge bg-primary">@Model.Checklist.Completed / @Model.Checklist.Total (@pct%)</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var item in Model.Checklist.Items)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div><strong>@item.Title</strong> <small class="text-muted">(@item.Code)</small><br /><small>@item.Detail</small></div>
+                        <span class="badge @(item.Done ? "bg-success" : "bg-warning text-dark")">@(item.Done ? "Done" : "Pending")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>

@@ -1,0 +1,29 @@
+{
+  "profile": "ci",
+  "description": "Short non-production smoke profile for CI against a disposable PostgreSQL 18 database.",
+  "duration": "2m",
+  "rampUp": "30s",
+  "arrivalRateRps": 25,
+  "maxVUs": 50,
+  "tenantCount": 5,
+  "activeTenants": 2,
+  "dataset": {
+    "materials": 1000,
+    "stockMovements": 5000,
+    "journalLines": 10000,
+    "openOrders": 500,
+    "suppliers": 200
+  },
+  "mixPercent": {
+    "readSearch": 35,
+    "inventoryReceiptIssue": 20,
+    "orderLifecycle": 20,
+    "procurementLifecycle": 15,
+    "balancedJournalPost": 10
+  },
+  "thresholds": {
+    "httpReqFailedRate": 0.01,
+    "p95Ms": 500,
+    "p99Ms": 1200
+  }
+}

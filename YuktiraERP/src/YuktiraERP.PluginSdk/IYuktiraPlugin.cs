@@ -5,6 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace YuktiraERP.PluginSdk;
 
+/// <summary>
+/// Third-party extension contract (D-005). Implementations are discovered at runtime
+/// from plugins/*.dll by <see cref="PluginLoader"/> and may add hook interfaces
+/// (IPluginStartupHook, IPluginMenuHook, IPluginDocumentHook, IPluginWorkflowHook,
+/// IPluginWebModule). First-party modules use <see cref="IYuktiraModule"/> instead.
+/// </summary>
 public interface IYuktiraPlugin
 {
     string Id { get; }

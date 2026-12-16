@@ -62,9 +62,27 @@ public class BenefitsService : IBenefitsService
         }
     }
 
-    public Task<List<BenefitsEnrollmentResult>> GetEmployeeBenefitsAsync(string employeeCode, Guid tenantId)
+    public async Task<List<BenefitsEnrollmentResult>> GetEmployeeBenefitsAsync(string employeeCode, Guid tenantId)
     {
-        return Task.FromResult(new List<BenefitsEnrollmentResult>());
+        var emp = await _db.Employees.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.TenantId == tenantId && e.Code == employeeCode);
+        var empName = emp?.Name ?? employeeCode;
+
+        var payrolls = await _db.PayrollEntries.AsNoTracking()
+            .Where(p => p.TenantId == tenantId && (p.EmployeeName == empName || p.EmployeeName == employeeCode))
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(12)
+            .ToListAsync();
+
+        return payrolls.Select(p => new BenefitsEnrollmentResult
+        {
+            Success = true,
+            EnrollmentId = p.Id.ToString(),
+            TotalPremium = p.Deductions,
+            EmployeeShare = Math.Round(p.Deductions * 0.4m, 2),
+            EmployerShare = Math.Round(p.Deductions * 0.6m, 2),
+            CoverageStartDate = p.CreatedAt
+        }).ToList();
     }
 }
 
@@ -107,8 +125,28 @@ public class SuccessionPlanningService : ISuccessionPlanningService
         }
     }
 
-    public Task<List<SuccessionPlanResult>> GetSuccessionPlansAsync(string positionCode, Guid tenantId)
+    public async Task<List<SuccessionPlanResult>> GetSuccessionPlansAsync(string positionCode, Guid tenantId)
     {
-        return Task.FromResult(new List<SuccessionPlanResult>());
+        var candidates = await _db.Appraisals.AsNoTracking()
+            .Where(a => a.Rating >= 3)
+            .OrderByDescending(a => a.Rating)
+            .Take(10)
+            .ToListAsync();
+
+        if (!candidates.Any())
+            return new List<SuccessionPlanResult>();
+
+        var topRating = candidates.Max(c => c.Rating);
+        return new List<SuccessionPlanResult>
+        {
+            new()
+            {
+                Success = true,
+                PlanId = tenantId.ToString(),
+                PositionCode = positionCode,
+                CandidateCount = candidates.Count,
+                OverallReadiness = topRating >= 4 ? SuccessionReadiness.ReadyNow : SuccessionReadiness.ReadyIn1Year
+            }
+        };
     }
 }

@@ -189,9 +189,22 @@ public class WithholdingTaxService : IWithholdingTaxService
         }
     }
 
-    public Task<List<WithholdingTaxResult>> GetWithholdingTaxReportAsync(string companyCode, DateTime from, DateTime to, Guid tenantId)
+    public async Task<List<WithholdingTaxResult>> GetWithholdingTaxReportAsync(string companyCode, DateTime from, DateTime to, Guid tenantId)
     {
-        return Task.FromResult(new List<WithholdingTaxResult>());
+        var items = await _db.TaxTransactions.AsNoTracking()
+            .Where(t => t.TenantId == tenantId && t.Date >= from && t.Date <= to && t.TaxCode.StartsWith("WHT"))
+            .OrderByDescending(t => t.Date)
+            .ToListAsync();
+
+        return items.Select(t => new WithholdingTaxResult
+        {
+            Success = true,
+            GrossAmount = t.GrossAmount,
+            TaxRate = t.Rate,
+            TaxAmount = t.TaxAmount,
+            NetAmount = t.NetAmount,
+            TaxCertificateNumber = t.DocumentNumber
+        }).ToList();
     }
 }
 
@@ -262,8 +275,22 @@ public class FinancialCloseService : IFinancialCloseService
         };
     }
 
-    public Task<List<FinancialCloseResult>> GetCloseStatusAsync(string companyCode, int fiscalYear, Guid tenantId)
+    public async Task<List<FinancialCloseResult>> GetCloseStatusAsync(string companyCode, int fiscalYear, Guid tenantId)
     {
-        return Task.FromResult(new List<FinancialCloseResult>());
+        var yearStr = fiscalYear.ToString();
+        var periods = await _db.FiscalPeriods.AsNoTracking()
+            .Where(p => p.TenantId == tenantId && p.FiscalYear == yearStr)
+            .OrderBy(p => p.Period)
+            .ToListAsync();
+
+        return periods.Select(p => new FinancialCloseResult
+        {
+            Success = true,
+            CompanyCode = companyCode,
+            Status = p.Status.Equals("Closed", StringComparison.OrdinalIgnoreCase)
+                ? ClosePeriodStatus.Closed
+                : ClosePeriodStatus.Open,
+            OpenItemsCount = 0
+        }).ToList();
     }
 }

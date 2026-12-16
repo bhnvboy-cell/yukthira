@@ -157,31 +157,23 @@ public class OfflineQueueService : IOfflineQueueService
             s.TenantId == tenantId && s.MaterialCode == materialCode &&
             s.Plant == plant && s.StorageLocation == storageLocation);
 
-        if (stock == null)
+        // D1/H3: post offline GR through canonical StockLedgerService (handles movement + derived balance projection idempotently).
+        var ledger = new StockLedgerService(_db);
+        await ledger.PostMovementAsync(new YuktiraERP.Core.Interfaces.StockMovementRequest
         {
-            stock = new StockBalanceEntity
-            {
-                Id = Guid.NewGuid(),
-                TenantId = tenantId,
-                MaterialCode = materialCode,
-                Plant = plant,
-                StorageLocation = storageLocation,
-                Quantity = quantity,
-                UOM = payload["UOM"]?.ToString() ?? "EA",
-                CreatedAt = DateTime.UtcNow
-            };
-            _db.StockBalances.Add(stock);
-        }
-        else
-        {
-            stock.Quantity += quantity;
-            stock.UpdatedAt = DateTime.UtcNow;
-        }
-
-        await RecordStockMovementAsync(tenantId, materialCode, plant, storageLocation,
-            quantity, 101, txn.IdempotencyKey, txn.ClientTimestamp);
-
-        await _db.SaveChangesAsync();
+            TenantId = tenantId,
+            DocumentNumber = txn.IdempotencyKey,
+            MovementNumber = "OFFLINE-GR",
+            MaterialCode = materialCode,
+            MaterialName = payload.TryGetValue("MaterialName", out var mn) ? mn?.ToString() ?? materialCode : materialCode,
+            MovementType = "101",
+            Quantity = quantity,
+            Plant = plant,
+            StorageLocation = storageLocation,
+            UOM = payload["UOM"]?.ToString() ?? "EA",
+            Reference = txn.IdempotencyKey,
+            PostedBy = "offline-sync"
+        });
 
         _logger.LogInformation("Offline GR processed: Material={Material}, Qty={Qty}, Plant={Plant}",
             materialCode, quantity, plant);

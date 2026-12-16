@@ -1,0 +1,106 @@
+@page
+@model YuktiraERP.Web.Pages.MM.P2PSliceModel
+@{ ViewData["Title"] = "Procure-to-Pay Vertical Slice"; }
+
+<partial name="_StandardToolbar" model="Model.PageType" />
+
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h1 class="h4 mb-0">Procure-to-Pay Vertical Slice</h1>
+            <small class="text-muted">PR → PO → GR → Auto Inspection Lot → Results → Auto UD (E-Signature) → Stock → Universal Journal → AP Invoice</small>
+        </div>
+        <a asp-page="/Transactions/DocumentFlow" class="btn btn-sm btn-outline-secondary">Document Flow</a>
+    </div>
+
+    <form method="post" class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3"><label class="form-label" for="MatCode">Material Code</label><input id="MatCode" asp-for="Input.MaterialCode" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label" for="MatName">Material Name</label><input id="MatName" asp-for="Input.MaterialName" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label" for="VendCode">Vendor Code</label><input id="VendCode" asp-for="Input.VendorCode" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label" for="VendName">Vendor Name</label><input id="VendName" asp-for="Input.VendorName" class="form-control form-control-sm" required /></div>
+
+                <div class="col-md-2"><label class="form-label" for="Plant">Plant</label><input id="Plant" asp-for="Input.Plant" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label" for="SLoc">Storage Loc</label><input id="SLoc" asp-for="Input.StorageLocation" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label" for="Batch">Batch</label><input id="Batch" asp-for="Input.BatchNumber" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label" for="Qty">Quantity</label><input id="Qty" asp-for="Input.Quantity" type="number" step="0.01" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2"><label class="form-label" for="Price">Unit Price</label><input id="Price" asp-for="Input.UnitPrice" type="number" step="0.01" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2"><label class="form-label" for="Curr">Currency</label><input id="Curr" asp-for="Input.Currency" class="form-control form-control-sm" /></div>
+
+                <div class="col-md-2"><label class="form-label" for="TMin">QM Target Min</label><input id="TMin" asp-for="Input.TargetMin" type="number" step="0.01" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label" for="TMax">QM Target Max</label><input id="TMax" asp-for="Input.TargetMax" type="number" step="0.01" class="form-control form-control-sm" /></div>
+                <div class="col-md-2"><label class="form-label" for="Meas">Measured Value</label><input id="Meas" asp-for="Input.MeasuredValue" type="number" step="0.01" class="form-control form-control-sm" /></div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" asp-for="Input.Reauthenticated" />
+                        <span>Part 11 E-Signature: I re-authenticate to sign the automatic Usage Decision</span>
+                    </label>
+                </div>
+            </div>
+            <div class="mt-3 d-flex gap-2">
+                <button type="submit" asp-page-handler="Simulate" class="btn btn-sm btn-outline-primary">Simulate (Dry-Run)</button>
+                <button type="submit" asp-page-handler="Run" class="btn btn-sm btn-primary">Execute P2P Slice</button>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Simulation != null)
+    {
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between">
+                <span>Simulation Preview (No DB Writes)</span>
+                <span class="badge @(Model.Simulation.IsValid ? "bg-success" : "bg-danger")">@(Model.Simulation.IsValid ? "Valid & Balanced" : "Invalid")</span>
+            </div>
+            <div class="card-body">
+                @if (Model.Simulation.Errors.Count > 0)
+                {
+                    <div class="alert alert-danger">@string.Join("; ", Model.Simulation.Errors)</div>
+                }
+                <p class="mb-2"><strong>Journal Preview:</strong> Debit @Model.Simulation.JournalDebit.ToString("N2") / Credit @Model.Simulation.JournalCredit.ToString("N2")</p>
+                <ul class="mb-0">@foreach (var line in Model.Simulation.Preview) { <li>@line</li> }</ul>
+            </div>
+        </div>
+    }
+
+    @if (Model.Execution != null)
+    {
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Execution Result</span>
+                <span class="badge @(Model.Execution.Success ? "bg-success" : "bg-danger")">@(Model.Execution.Success ? "Completed" : "Failed")</span>
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(Model.Execution.Error))
+                {
+                    <div class="alert alert-danger" role="alert">@Model.Execution.Error</div>
+                }
+                @if (Model.Execution.Success)
+                {
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-3"><strong>PR:</strong> <code>@Model.Execution.PrNumber</code></div>
+                        <div class="col-md-3"><strong>PO:</strong> <code>@Model.Execution.PoNumber</code></div>
+                        <div class="col-md-3"><strong>GRN:</strong> <code>@Model.Execution.GrnNumber</code></div>
+                        <div class="col-md-3"><strong>QM Lot:</strong> <code>@Model.Execution.LotNumber</code> (UD: @Model.Execution.UdCode)</div>
+                        <div class="col-md-4"><strong>Stock Journal:</strong> <code>@Model.Execution.JournalDocument</code></div>
+                        <div class="col-md-4"><strong>AP Invoice:</strong> <code>@Model.Execution.ApInvoiceNumber</code></div>
+                        <div class="col-md-4"><strong>AP Journal:</strong> <code>@Model.Execution.ApJournalDocument</code></div>
+                    </div>
+                }
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Step</th><th>Mode</th><th>Status</th><th>Document</th><th>Detail</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in Model.Execution.Steps)
+                    {
+                        <tr>
+                            <td>@s.Name</td><td>@s.Mode</td>
+                            <td><span class="badge @(s.Status == "OK" || s.Status == "Posted" ? "bg-success" : "bg-secondary")">@s.Status</span></td>
+                            <td><code>@s.Document</code></td><td>@s.Detail</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

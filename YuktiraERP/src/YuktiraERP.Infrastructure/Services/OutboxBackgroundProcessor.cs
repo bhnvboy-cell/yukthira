@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using YuktiraERP.Core.Domain.Common;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Infrastructure.Telemetry;
 using YuktiraERP.PluginSdk;
 
 namespace YuktiraERP.Infrastructure.Services;
@@ -48,6 +50,7 @@ public class OutboxBackgroundProcessor : BackgroundService
         using var scope = _serviceProvider.CreateScope();
         var outboxService = scope.ServiceProvider.GetRequiredService<IOutboxService>();
         var eventBus = scope.ServiceProvider.GetService<IEventBusRegistry>();
+        var adapters = scope.ServiceProvider.GetServices<IOutboxEventAdapter>().ToList();
 
         var messages = await outboxService.GetUnpublishedMessagesAsync(batchSize: 20, cancellationToken);
         if (messages.Count == 0) return 0;
@@ -56,6 +59,8 @@ public class OutboxBackgroundProcessor : BackgroundService
 
         foreach (var message in messages)
         {
+            using var activity = EnterpriseTelemetry.StartOutboxPublish(
+                message.Id.ToString(), message.EventType, message.TenantId?.ToString());
             try
             {
                 var eventType = Type.GetType(message.EventType);
@@ -78,11 +83,21 @@ public class OutboxBackgroundProcessor : BackgroundService
                     }
                 }
 
+                // Secondary mechanisms subscribe through adapters of the one outbox.
+                var context = new OutboxAdapterContext(message.Id, message.EventType, message.TenantId,
+                    message.PayloadJson, message.AggregateId);
+                foreach (var adapter in adapters.Where(a => a.CanHandle(message.EventType)))
+                {
+                    await adapter.HandleAsync(context, cancellationToken);
+                }
+
                 await outboxService.MarkPublishedAsync(message.Id, cancellationToken);
+                activity?.SetStatus(ActivityStatusCode.Ok);
                 processedCount++;
             }
             catch (Exception ex)
             {
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                 _logger.LogError(ex, "Failed to publish outbox message {MessageId} of type {EventType}", message.Id, message.EventType);
                 await outboxService.MarkFailedAsync(message.Id, ex.Message, cancellationToken);
             }

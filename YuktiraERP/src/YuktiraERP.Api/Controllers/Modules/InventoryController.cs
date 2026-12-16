@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using YuktiraERP.Api.Filters;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Security;
 
 namespace YuktiraERP.Api.Controllers.Modules;
 
@@ -17,6 +19,7 @@ public class InventoryController : ControllerBase
     }
 
     [HttpGet("{materialId:guid}/availability")]
+    [RequireAuthority("MM", Authority.Display)]
     public async Task<IActionResult> CheckAvailability(Guid materialId, [FromQuery] decimal quantity, [FromQuery] DateTime deliveryDate)
     {
         var result = await _inventoryService.CheckAvailabilityAsync(materialId, quantity, deliveryDate);
@@ -25,6 +28,7 @@ public class InventoryController : ControllerBase
 
     [HttpPost("{materialId:guid}/reserve")]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("MM", Authority.Create)]
     public async Task<IActionResult> ReserveStock(Guid materialId, [FromBody] ReserveStockRequest request)
     {
         var result = await _inventoryService.ReserveStockAsync(materialId, request.Quantity, request.OrderId);
@@ -35,6 +39,7 @@ public class InventoryController : ControllerBase
 
     [HttpDelete("reservation/{reservationId:guid}")]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("MM", Authority.Change)]
     public async Task<IActionResult> ReleaseReservation(Guid reservationId)
     {
         await _inventoryService.ReleaseReservationAsync(reservationId);
@@ -42,6 +47,7 @@ public class InventoryController : ControllerBase
     }
 
     [HttpGet("{materialId:guid}/confirmed-availability")]
+    [RequireAuthority("MM", Authority.Display)]
     public async Task<IActionResult> GetConfirmedAvailability(Guid materialId, [FromQuery] string fromStore)
     {
         var result = await _inventoryService.GetConfirmedAvailabilityAsync(materialId, fromStore);

@@ -10,8 +10,13 @@ namespace YuktiraERP.Infrastructure.Services;
 public class InventoryMovementService : IInventoryMovementService
 {
     private readonly YuktiraDbContext _db;
+    private readonly IStockLedgerService _stockLedger;
 
-    public InventoryMovementService(YuktiraDbContext db) => _db = db;
+    public InventoryMovementService(YuktiraDbContext db, IStockLedgerService stockLedger)
+    {
+        _db = db;
+        _stockLedger = stockLedger;
+    }
 
     public async Task<PostGoodsMovementResultDto> PostGoodsReceiptAsync(PostGoodsMovementRequestDto request, Guid tenantId, string userId)
     {
@@ -95,7 +100,7 @@ public class InventoryMovementService : IInventoryMovementService
                 _db.MaterialDocumentItems.Add(item);
 
                 var impact = await UpdateStockBalanceAsync(
-                    tenantId, line.MaterialCode, line.MaterialName,
+                    tenantId, docNumber, lineNum, line.MaterialCode, line.MaterialName,
                     line.Plant, line.StorageLocation, line.BatchNumber ?? "",
                     request.MovementType, line.Quantity, line.UOM,
                     line.UnitPrice ?? 0, userId);
@@ -274,66 +279,65 @@ public class InventoryMovementService : IInventoryMovementService
     }
 
     private async Task<StockImpactDto> UpdateStockBalanceAsync(
-        Guid tenantId, string materialCode, string materialName,
+        Guid tenantId, string docNumber, int lineNumber, string materialCode, string materialName,
         string plant, string storageLocation, string batchNumber,
         int movementType, decimal quantity, string uom,
         decimal unitPrice, string userId)
     {
+        // Legacy sign semantics are preserved explicitly; the stock ledger is
+        // the only writer of movements and the balance projection (H3).
         var isReceipt = movementType is 101 or 103 or 561 or 601;
         var qtyDelta = isReceipt ? quantity : -quantity;
-        var valueDelta = qtyDelta * unitPrice;
+        var bucket = DetermineStockBucket(movementType);
 
-        var balance = await _db.StockBalances
+        var balanceBefore = await _db.StockBalances.AsNoTracking()
             .FirstOrDefaultAsync(s =>
                 s.TenantId == tenantId &&
                 s.MaterialCode == materialCode &&
                 s.Plant == plant &&
                 s.StorageLocation == storageLocation &&
-                s.BatchNumber == batchNumber);
+                s.BatchNumber == batchNumber &&
+                s.StockType == bucket);
 
-        var impact = new StockImpactDto
+        await _stockLedger.PostMovementWithDeltaAsync(new StockMovementRequest
+        {
+            TenantId = tenantId,
+            MaterialCode = materialCode,
+            MaterialName = materialName,
+            MovementType = movementType.ToString(),
+            Quantity = quantity,
+            UOM = uom,
+            Plant = plant,
+            StorageLocation = storageLocation,
+            BatchNumber = batchNumber,
+            StockType = bucket,
+            UnitPrice = unitPrice,
+            DocumentNumber = docNumber,
+            MovementNumber = lineNumber.ToString(),
+            PostedBy = userId
+        }, qtyDelta);
+
+        var balanceAfter = await _db.StockBalances.AsNoTracking()
+            .FirstOrDefaultAsync(s =>
+                s.TenantId == tenantId &&
+                s.MaterialCode == materialCode &&
+                s.Plant == plant &&
+                s.StorageLocation == storageLocation &&
+                s.BatchNumber == batchNumber &&
+                s.StockType == bucket);
+
+        return new StockImpactDto
         {
             MaterialCode = materialCode,
             Plant = plant,
             StorageLocation = storageLocation,
             BatchNumber = batchNumber,
-            StockBucket = Enum.Parse<StockBucket>(DetermineStockBucket(movementType))
+            StockBucket = Enum.Parse<StockBucket>(bucket),
+            QuantityBefore = balanceBefore?.Quantity ?? 0m,
+            QuantityAfter = balanceAfter?.Quantity ?? 0m,
+            ValueBefore = balanceBefore?.TotalValue ?? 0m,
+            ValueAfter = balanceAfter?.TotalValue ?? 0m
         };
-
-        if (balance != null)
-        {
-            impact.QuantityBefore = balance.Quantity;
-            impact.ValueBefore = balance.TotalValue;
-            balance.Quantity += qtyDelta;
-            balance.TotalValue += valueDelta;
-            balance.UnitPrice = balance.Quantity > 0 ? balance.TotalValue / balance.Quantity : unitPrice;
-            balance.UpdatedAt = DateTime.UtcNow;
-        }
-        else
-        {
-            balance = new StockBalanceEntity
-            {
-                TenantId = tenantId,
-                MaterialCode = materialCode,
-                MaterialName = materialName,
-                Plant = plant,
-                StorageLocation = storageLocation,
-                BatchNumber = batchNumber,
-                StockType = DetermineStockBucket(movementType),
-                Quantity = qtyDelta,
-                UOM = uom,
-                UnitPrice = unitPrice,
-                TotalValue = valueDelta,
-                Status = "Active"
-            };
-            _db.StockBalances.Add(balance);
-            impact.QuantityBefore = 0;
-            impact.ValueBefore = 0;
-        }
-
-        impact.QuantityAfter = balance.Quantity;
-        impact.ValueAfter = balance.TotalValue;
-        return impact;
     }
 
     private static string DetermineStockBucket(int movementType) => movementType switch

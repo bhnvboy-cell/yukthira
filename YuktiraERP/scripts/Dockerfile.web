@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+COPY Directory.Build.props ./
 COPY src/YuktiraERP.Core/YuktiraERP.Core.csproj src/YuktiraERP.Core/
 COPY src/YuktiraERP.Infrastructure/YuktiraERP.Infrastructure.csproj src/YuktiraERP.Infrastructure/
 COPY src/YuktiraERP.AIEngine/YuktiraERP.AIEngine.csproj src/YuktiraERP.AIEngine/
@@ -9,10 +10,12 @@ COPY src/YuktiraERP.Web/YuktiraERP.Web.csproj src/YuktiraERP.Web/
 RUN dotnet restore src/YuktiraERP.Web/YuktiraERP.Web.csproj
 
 COPY src/ src/
+COPY database/scripts/ database/scripts/
 RUN dotnet publish src/YuktiraERP.Web/YuktiraERP.Web.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
+COPY --from=build /src/database/scripts ./database/scripts
 EXPOSE 5001
 ENTRYPOINT ["dotnet", "YuktiraERP.Web.dll"]

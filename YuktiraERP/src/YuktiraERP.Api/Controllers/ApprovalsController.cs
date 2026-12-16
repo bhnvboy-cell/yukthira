@@ -10,8 +10,13 @@ namespace YuktiraERP.Api.Controllers;
 public class ApprovalsController : ControllerBase
 {
     private readonly IApprovalService _approvalService;
+    private readonly IApprovalDelegationService _delegations;
 
-    public ApprovalsController(IApprovalService approvalService) => _approvalService = approvalService;
+    public ApprovalsController(IApprovalService approvalService, IApprovalDelegationService delegations)
+    {
+        _approvalService = approvalService;
+        _delegations = delegations;
+    }
 
     [HttpGet("pending")]
     public async Task<IActionResult> GetPending()
@@ -54,6 +59,57 @@ public class ApprovalsController : ControllerBase
         return Ok(new { success = result });
     }
 
+    [HttpGet("{id}/next-approver")]
+    public async Task<IActionResult> GetNextApprover(Guid id)
+    {
+        var approverId = await _approvalService.GetNextApproverAsync(id);
+        return Ok(new { approverId, configured = approverId != null });
+    }
+
+    [HttpPost("{id}/assign-approver")]
+    [Authorize(Policy = "AdminOrAbove")]
+    public async Task<IActionResult> AssignApprover(Guid id, [FromBody] AssignApproverRequest request)
+    {
+        var isAdmin = User.IsInRole("ADMIN") || User.IsInRole("SUPER_USER");
+        var ok = await _approvalService.AssignApproverAsync(id, request.ApproverId, GetUserId(), isAdmin);
+        return ok ? Ok(new { success = true }) : Conflict(new { success = false, message = "Request not pending or approver already assigned." });
+    }
+
+    [HttpGet("delegations")]
+    public async Task<IActionResult> GetDelegations()
+    {
+        var tenantId = GetTenantId();
+        var isAdmin = User.IsInRole("ADMIN") || User.IsInRole("SUPER_USER");
+        var items = isAdmin
+            ? await _delegations.GetActiveAsync(tenantId)
+            : await _delegations.GetForUserAsync(tenantId, GetUserId());
+        return Ok(items);
+    }
+
+    [HttpPost("delegations")]
+    public async Task<IActionResult> CreateDelegation([FromBody] CreateDelegationRequest request)
+    {
+        var tenantId = GetTenantId();
+        var callerId = GetUserId();
+        var isAdmin = User.IsInRole("ADMIN") || User.IsInRole("SUPER_USER");
+        var delegatorId = isAdmin && request.DelegatorId.HasValue && request.DelegatorId.Value != Guid.Empty
+            ? request.DelegatorId.Value
+            : callerId;
+
+        var result = await _delegations.CreateAsync(
+            tenantId, delegatorId, request.SubstituteId,
+            request.ValidFromUtc, request.ValidToUtc,
+            request.Module, request.Reason, User.Identity?.Name ?? callerId.ToString());
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpDelete("delegations/{id:guid}")]
+    public async Task<IActionResult> RevokeDelegation(Guid id)
+    {
+        var ok = await _delegations.RevokeAsync(GetTenantId(), id);
+        return ok ? Ok(new { success = true }) : NotFound();
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateApprovalRequest request)
     {
@@ -70,6 +126,16 @@ public class ApprovalsController : ControllerBase
         Guid.TryParse(User.FindFirst("TenantId")?.Value, out var tid) ? tid : Guid.Empty;
 }
 
+public class AssignApproverRequest { public Guid ApproverId { get; set; } }
+public class CreateDelegationRequest
+{
+    public Guid? DelegatorId { get; set; }
+    public Guid SubstituteId { get; set; }
+    public DateTime ValidFromUtc { get; set; }
+    public DateTime ValidToUtc { get; set; }
+    public string? Module { get; set; }
+    public string? Reason { get; set; }
+}
 public class ApprovalActionRequest { public string? Comments { get; set; } }
 public class CreateApprovalRequest
 {

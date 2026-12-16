@@ -1,6 +1,6 @@
 @page
 @model YuktiraERP.Web.Pages.QM.InspectionLot.CreateModel
-@{ ViewData["Title"] = "Create Inspection Lot"; }
+@{ ViewData["Title"] = "Create Inspection Lot"; ViewData["TCode"] = "QA01"; ViewData["PageType"] = "CreateChange"; }
 <div class="ent-form-wrapper">
     <div class="ent-form-header">
         <h2><svg class="bi bi-clipboard-plus me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clipboard-plus"></use></svg>Create Inspection Lot</h2>
@@ -15,13 +15,14 @@
         <button type="button" class="ent-tab" data-tab="tabSample">Sampling & Inspection</button>
     </div>
     <form id="inspLotForm" method="post">
+        <input type="hidden" asp-for="AutoLotNumber" />
         <div class="ent-form-panel active" data-panel="tabGeneral">
             <div class="ent-section">
                 <div class="ent-section-title"><svg class="bi bi-info-circle" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-info-circle"></use></svg> Lot Identification</div>
                 <div class="ent-field-grid ent-grid-3">
                     <div class="ent-field">
                         <label asp-for="Lot.LotNumber" class="ent-label required">Inspection Lot Number</label>
-                        <input asp-for="Lot.LotNumber" class="ent-input" required />
+                        <input asp-for="Lot.LotNumber" class="ent-input" placeholder="Auto-generated (e.g. IL2026000001)" required />
                     </div>
                     <div class="ent-field">
                         <label asp-for="Lot.InspectionType" class="ent-label">Inspection Type</label>
@@ -51,12 +52,18 @@
                 <div class="ent-section-title"><svg class="bi bi-box-seam" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-box-seam"></use></svg> Material & Plant</div>
                 <div class="ent-field-grid ent-grid-3">
                     <div class="ent-field">
-                        <label asp-for="Lot.MaterialCode" class="ent-label required">Material Code</label>
-                        <input asp-for="Lot.MaterialCode" class="ent-input" required />
+                        <label asp-for="Lot.MaterialCode" class="ent-label required">Material</label>
+                        <select asp-for="Lot.MaterialCode" id="materialCodeSelect" class="ent-select" required>
+                            <option value="">-- Select Material --</option>
+                            @foreach (var m in Model.Materials)
+                            {
+                                <option value="@m.Code" data-name="@m.Name" data-uom="@m.UOM">@m.Code - @m.Name</option>
+                            }
+                        </select>
                     </div>
                     <div class="ent-field">
                         <label asp-for="Lot.MaterialName" class="ent-label">Material Description</label>
-                        <input asp-for="Lot.MaterialName" class="ent-input" />
+                        <input asp-for="Lot.MaterialName" id="materialNameInput" class="ent-input" />
                     </div>
                     <div class="ent-field">
                         <label asp-for="Lot.Plant" class="ent-label">Plant</label>
@@ -70,7 +77,13 @@
                 <div class="ent-field-grid ent-grid-3">
                     <div class="ent-field">
                         <label asp-for="Lot.StorageLocation" class="ent-label">Storage Location</label>
-                        <input asp-for="Lot.StorageLocation" class="ent-input" />
+                        <select asp-for="Lot.StorageLocation" class="ent-select">
+                            <option value="">-- Select Storage Location --</option>
+                            @foreach (var sl in Model.StorageLocations)
+                            {
+                                <option value="@sl.Code">@sl.Code - @sl.Name</option>
+                            }
+                        </select>
                     </div>
                     <div class="ent-field">
                         <label asp-for="Lot.BatchNumber" class="ent-label">Batch Number</label>
@@ -126,4 +139,29 @@
         </div>
     </form>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var matSelect = document.getElementById('materialCodeSelect');
+            var matName = document.getElementById('materialNameInput');
+            var uomSelect = document.getElementById('Lot_BaseUOM');
+            if (matSelect) {
+                matSelect.addEventListener('change', function () {
+                    var opt = matSelect.options[matSelect.selectedIndex];
+                    if (!opt || !opt.value) return;
+                    if (matName) matName.value = opt.getAttribute('data-name') || '';
+                    var uom = opt.getAttribute('data-uom');
+                    if (uomSelect && uom) {
+                        for (var i = 0; i < uomSelect.options.length; i++) {
+                            if (uomSelect.options[i].value === uom) {
+                                uomSelect.selectedIndex = i;
+                                break;
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

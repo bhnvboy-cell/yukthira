@@ -1,0 +1,12 @@
+{
+  "industry": "Process & Dairy",
+  "version": "3.2.0",
+  "plants": [{ "code": "D100", "name": "Pasteurization & Cold Chain Facility" }],
+  "materials": [
+    { "code": "RAW-MILK-A", "name": "Raw Whole Milk Grade A", "type": "RAW", "uom": "LTR", "price": 0.65 },
+    { "code": "FG-CHEESE-500", "name": "Aged Cheddar Block 500g", "type": "FIN", "uom": "EA", "price": 5.90 }
+  ],
+  "qualitySpecs": [
+    { "material": "RAW-MILK-A", "parameter": "FatPercentage", "min": 3.5, "max": 4.5 }
+  ]
+}

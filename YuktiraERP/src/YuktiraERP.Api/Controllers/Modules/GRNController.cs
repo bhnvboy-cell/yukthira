@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using YuktiraERP.Api.Filters;
 using YuktiraERP.Core.Interfaces;
+using YuktiraERP.Core.Security;
 using YuktiraERP.Infrastructure.Data;
 using YuktiraERP.Infrastructure.Data.Entities;
 
@@ -22,6 +24,7 @@ public class GRNController : ControllerBase
     }
 
     [HttpGet]
+    [RequireAuthority("MM", Authority.Display)]
     public async Task<IActionResult> GetAll()
     {
         var items = await _db.GoodsReceipts.Where(g => g.TenantId == _tenant.TenantId).OrderByDescending(g => g.Date).ToListAsync();
@@ -29,6 +32,7 @@ public class GRNController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [RequireAuthority("MM", Authority.Display)]
     public async Task<IActionResult> GetById(Guid id)
     {
         var item = await _db.GoodsReceipts.FirstOrDefaultAsync(g => g.Id == id && g.TenantId == _tenant.TenantId);
@@ -37,6 +41,7 @@ public class GRNController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("MM", Authority.Post)]
     public async Task<IActionResult> Create([FromBody] GoodsReceiptEntity model)
     {
         model.Id = Guid.NewGuid();
@@ -75,6 +80,7 @@ public class GRNController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "PowerUserOrAbove")]
+    [RequireAuthority("MM", Authority.Post)]
     public async Task<IActionResult> Delete(Guid id)
     {
         var item = await _db.GoodsReceipts.FirstOrDefaultAsync(g => g.Id == id && g.TenantId == _tenant.TenantId);

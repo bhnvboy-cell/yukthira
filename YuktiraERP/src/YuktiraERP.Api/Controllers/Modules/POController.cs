@@ -10,5 +10,6 @@ namespace YuktiraERP.Api.Controllers.Modules;
 [Authorize]
 public class POController : ModuleCrudControllerBase<PurchaseOrderEntity>
 {
+    protected override string AuthorityModule => "MM";
     public POController(IRepository<PurchaseOrderEntity, Guid> repo, ITenantContext tenant) : base(repo, tenant) { }
 }

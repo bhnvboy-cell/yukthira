@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="0" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <!-- Navigation -->
+  <data name="AppTitle" xml:space="preserve"><value>Yuktira ERP</value></data>
+  <data name="Home" xml:space="preserve"><value>الرئيسية</value></data>
+  <data name="Settings" xml:space="preserve"><value>الإعدادات</value></data>
+  <data name="Logout" xml:space="preserve"><value>تسجيل الخروج</value></data>
+  <data name="Notifications" xml:space="preserve"><value>الإشعارات</value></data>
+  <data name="Search" xml:space="preserve"><value>بحث</value></data>
+  <data name="Print" xml:space="preserve"><value>طباعة / حفظ بصيغة PDF</value></data>
+  <!-- Session -->
+  <data name="SessionExpiring" xml:space="preserve"><value>انتهاء الجلسة</value></data>
+  <data name="SessionExpireMsg" xml:space="preserve"><value>ستنتهي جلستك خلال {0} ثانية.</value></data>
+  <data name="SessionContinueQ" xml:space="preserve"><value>هل ترغب في متابعة العمل؟</value></data>
+  <data name="ContinueSession" xml:space="preserve"><value>متابعة الجلسة</value></data>
+  <data name="LogOff" xml:space="preserve"><value>تسجيل الخروج</value></data>
+  <!-- Common Actions -->
+  <data name="Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Update" xml:space="preserve"><value>تحديث</value></data>
+  <data name="Delete" xml:space="preserve"><value>حذف</value></data>
+  <data name="Create" xml:space="preserve"><value>إنشاء</value></data>
+  <data name="Back" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Edit" xml:space="preserve"><value>تعديل</value></data>
+  <data name="View" xml:space="preserve"><value>عرض</value></data>
+  <data name="Export" xml:space="preserve"><value>تصدير</value></data>
+  <data name="Submit" xml:space="preserve"><value>إرسال</value></data>
+  <data name="Close" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="Yes" xml:space="preserve"><value>نعم</value></data>
+  <data name="No" xml:space="preserve"><value>لا</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>حذف هذا السجل؟</value></data>
+  <data name="NoRecords" xml:space="preserve"><value>لا توجد سجلات</value></data>
+  <!-- Dashboard -->
+  <data name="WelcomeBack" xml:space="preserve"><value>مرحبًا بعودتك،</value></data>
+  <data name="SelectModule" xml:space="preserve"><value>اختر وحدة للبدء</value></data>
+  <data name="PinnedModules" xml:space="preserve"><value>الوحدات المثبتة</value></data>
+  <data name="RecentlyUsed" xml:space="preserve"><value>المستخدمة مؤخرًا</value></data>
+  <data name="All" xml:space="preserve"><value>الكل</value></data>
+  <data name="SearchModules" xml:space="preserve"><value>ابحث عن الوحدات بالاسم أو الرمز أو الفئة...</value></data>
+  <data name="RealTimeActivity" xml:space="preserve"><value>النشاط المباشر</value></data>
+  <data name="WaitingUpdates" xml:space="preserve"><value>في انتظار التحديثات المباشرة...</value></data>
+  <data name="Live" xml:space="preserve"><value>مباشر</value></data>
+  <!-- Settings -->
+  <data name="Theme" xml:space="preserve"><value>السمة</value></data>
+  <data name="ThemeDesc" xml:space="preserve"><value>اختر نمط التخطيط المفضل لديك.</value></data>
+  <data name="SessionTimeout" xml:space="preserve"><value>مهلة الجلسة</value></data>
+  <data name="SessionTimeoutDesc" xml:space="preserve"><value>تكوين تسجيل الخروج التلقائي بعد عدم النشاط. سيظهر تحذير قبل الانتهاء.</value></data>
+  <data name="SessionDuration" xml:space="preserve"><value>مدة الجلسة (بالدقائق)</value></data>
+  <data name="WarningBefore" xml:space="preserve"><value>التحذير قبل (بالثواني)</value></data>
+  <data name="General" xml:space="preserve"><value>عام</value></data>
+  <data name="Language" xml:space="preserve"><value>اللغة</value></data>
+  <data name="SidebarBehavior" xml:space="preserve"><value>سلوك الشريط الجانبي</value></data>
+  <data name="Animations" xml:space="preserve"><value>الرسوم المتحركة</value></data>
+  <data name="Saved" xml:space="preserve"><value>تم الحفظ</value></data>
+  <!-- Table Headers -->
+  <data name="Actions" xml:space="preserve"><value>إجراءات</value></data>
+  <data name="Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Date" xml:space="preserve"><value>التاريخ</value></data>
+  <data name="Code" xml:space="preserve"><value>الرمز</value></data>
+  <data name="Name" xml:space="preserve"><value>الاسم</value></data>
+  <data name="Quantity" xml:space="preserve"><value>الكمية</value></data>
+  <data name="Amount" xml:space="preserve"><value>المبلغ</value></data>
+  <data name="Type" xml:space="preserve"><value>النوع</value></data>
+  <data name="Price" xml:space="preserve"><value>السعر</value></data>
+  <data name="Stock" xml:space="preserve"><value>المخزون</value></data>
+  <data name="UOM" xml:space="preserve"><value>وحدة القياس</value></data>
+  <!-- Status Values -->
+  <data name="Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Inactive" xml:space="preserve"><value>غير نشط</value></data>
+  <data name="Pending" xml:space="preserve"><value>قيد الانتظار</value></data>
+  <data name="Approved" xml:space="preserve"><value>معتمد</value></data>
+  <data name="Rejected" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Draft" xml:space="preserve"><value>مسودة</value></data>
+  <data name="Completed" xml:space="preserve"><value>مكتمل</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>ملغي</value></data>
+  <data name="LowStock" xml:space="preserve"><value>مخزون منخفض</value></data>
+  <!-- Modules -->
+  <data name="MaterialsManagement" xml:space="preserve"><value>إدارة المواد</value></data>
+  <data name="SalesDistribution" xml:space="preserve"><value>المبيعات والتوزيع</value></data>
+  <data name="ProductionPlanning" xml:space="preserve"><value>تخطيط الإنتاج</value></data>
+  <data name="CreateMaterial" xml:space="preserve"><value>إنشاء مادة</value></data>
+  <data name="CreateVendor" xml:space="preserve"><value>إنشاء مورد</value></data>
+  <data name="CreateSalesOrder" xml:space="preserve"><value>إنشاء أمر بيع</value></data>
+  <data name="CreatePurchaseOrder" xml:space="preserve"><value>إنشاء أمر شراء</value></data>
+  <data name="CreateProductionOrder" xml:space="preserve"><value>أمر إنتاج جديد</value></data>
+  <data name="StockOverview" xml:space="preserve"><value>نظرة عامة على المخزون</value></data>
+  <data name="NoMatchesFound" xml:space="preserve"><value>لا توجد نتائج مطابقة</value></data>
+  <!-- Login -->
+  <data name="SignIn" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="ClientNumber" xml:space="preserve"><value>رقم العميل</value></data>
+  <data name="UserId" xml:space="preserve"><value>معرف المستخدم</value></data>
+  <data name="Password" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="SkipToContent" xml:space="preserve"><value>الانتقال إلى المحتوى الرئيسي</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>بحث عن حركة... (Ctrl+K)</value></data>
+  <data name="ToggleDarkMode" xml:space="preserve"><value>تبديل الوضع الداكن</value></data>
+  <data name="SelectLanguage" xml:space="preserve"><value>اختر اللغة</value></data>
+</root>

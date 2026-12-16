@@ -1,9 +1,12 @@
 @page
 @model YuktiraERP.Web.Pages.MM.StockOverviewModel
+@using YuktiraERP.Core.Domain.UI
 @{
     ViewData["Title"] = "MMBE - Stock Overview: Basic List";
+    ViewData["TCode"] = "MMBE";
     var r = Model.Result;
 }
+<partial name="_StandardToolbar" model="TCodePageType.Overview" />
 
 <link rel="stylesheet" href="~/css/enterprise-form.css" />
 

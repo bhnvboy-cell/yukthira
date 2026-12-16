@@ -10,5 +10,6 @@ namespace YuktiraERP.Api.Controllers.Modules;
 [Authorize]
 public class BillingController : ModuleCrudControllerBase<BillingDocumentEntity>
 {
+    protected override string AuthorityModule => "SD";
     public BillingController(IRepository<BillingDocumentEntity, Guid> repo, ITenantContext tenant) : base(repo, tenant) { }
 }

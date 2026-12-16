@@ -10,5 +10,6 @@ namespace YuktiraERP.Api.Controllers.Modules;
 [Authorize]
 public class QuotationController : ModuleCrudControllerBase<QuotationEntity>
 {
+    protected override string AuthorityModule => "SD";
     public QuotationController(IRepository<QuotationEntity, Guid> repo, ITenantContext tenant) : base(repo, tenant) { }
 }

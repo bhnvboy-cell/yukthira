@@ -162,9 +162,18 @@ public class ProfitabilityAnalysisService : IProfitabilityAnalysisService
         }
     }
 
-    public Task<List<PaSegmentDto>> GetSegmentAnalysisAsync(string segment, ProfitabilityAnalysisRequest request, Guid tenantId)
+    public async Task<List<PaSegmentDto>> GetSegmentAnalysisAsync(string segment, ProfitabilityAnalysisRequest request, Guid tenantId)
     {
-        return Task.FromResult(new List<PaSegmentDto>());
+        var analysis = await AnalyzeProfitabilityAsync(request);
+        if (!analysis.Success)
+            return new List<PaSegmentDto>();
+
+        if (string.IsNullOrWhiteSpace(segment))
+            return analysis.Segments;
+
+        return analysis.Segments
+            .Where(s => s.SegmentName.Contains(segment, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 }
 

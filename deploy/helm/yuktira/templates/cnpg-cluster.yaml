@@ -1,0 +1,35 @@
+{{- if .Values.postgresqlOperator.enabled }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Release.Name }}-pg18
+  labels:
+    app.kubernetes.io/name: yuktira-postgres
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  instances: {{ .Values.postgresqlOperator.instances }}
+  imageName: {{ .Values.postgresqlOperator.image }}
+  minSyncReplicas: {{ .Values.postgresqlOperator.minSyncReplicas }}
+  maxSyncReplicas: {{ .Values.postgresqlOperator.maxSyncReplicas }}
+  storage:
+    size: {{ .Values.postgresqlOperator.storageSize }}
+  postgresql:
+    parameters:
+      archive_mode: "on"
+      wal_level: "replica"
+      max_connections: "300"
+      shared_buffers: "2GB"
+  backup:
+    retentionPolicy: {{ .Values.postgresqlOperator.backupRetention | quote }}
+    barmanObjectStore:
+      destinationPath: {{ .Values.postgresqlOperator.backupDestinationPath | quote }}
+      s3Credentials:
+        accessKeyId:
+          name: {{ .Values.postgresqlOperator.backupSecretName }}
+          key: ACCESS_KEY_ID
+        secretAccessKey:
+          name: {{ .Values.postgresqlOperator.backupSecretName }}
+          key: ACCESS_SECRET_KEY
+      wal:
+        compression: gzip
+{{- end }}

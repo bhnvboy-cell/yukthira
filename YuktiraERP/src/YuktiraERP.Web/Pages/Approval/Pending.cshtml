@@ -1,11 +1,14 @@
 @page
 @model YuktiraERP.Web.Pages.Approval.PendingModel
+@using YuktiraERP.Core.Domain.UI
 @using YuktiraERP.Infrastructure.Data.Entities
 @{ ViewData["Title"] = "Pending Approvals (AP01)"; }
-<h2><svg class="bi bi-clock me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clock"></use></svg>Pending Approvals</h2>
+<partial name="_StandardToolbar" model="TCodePageType.Worklist" />
+@if (!string.IsNullOrEmpty(Model.Message)) { <div class="alert alert-info" role="status">@Model.Message</div> }
+<div class="d-flex justify-content-between align-items-center"><h2><svg class="bi bi-clock me-2" aria-hidden="true" focusable="false"><use href="/images/sprite.svg#bi-clock"></use></svg>Pending Approvals</h2><a asp-page="/Approval/Delegations" class="btn btn-sm btn-outline-primary">Manage Substitutes</a></div>
 <div class="card mt-3"><div class="card-body">
 <table class="table table-hover table-sm datatable">
-<thead><tr><th>Request ID</th><th>Type</th><th>Subject</th><th>Requestor</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+<thead><tr><th>Request ID</th><th>Type</th><th>Subject</th><th>Requestor</th><th>Date</th><th>Amount</th><th>Status</th><th>Next Approver</th></tr></thead>
 <tbody>
 @foreach (var a in Model.Items)
 {
@@ -13,6 +16,24 @@
 <td>@a.RequestId</td><td>@a.Type</td><td>@a.Subject</td><td>@a.Requestor</td><td>@a.RequestDate.ToString("d")</td>
 <td>@(a.Amount?.ToString("C2") ?? "-")</td>
 <td><span class="badge bg-warning">@a.Status</span></td>
+<td>
+@if (Model.NextApprovers.TryGetValue(a.Id, out var nextId)) { <span>@(Model.UserDisplayNames.TryGetValue(nextId, out var label) ? label : nextId.ToString())</span> }
+else
+{
+    <span class="text-danger">No approver configured</span>
+    if (Model.IsAdmin)
+    {
+        <form method="post" asp-page-handler="Assign" class="d-flex gap-1 mt-1">
+            <input type="hidden" name="id" value="@a.Id" />
+            <select name="approverId" class="form-select form-select-sm" aria-label="Approver" required>
+                <option value="">Select approver...</option>
+                @foreach (var u in Model.ActiveUsers) { <option value="@u.Id">@u.UserId (@u.Role)</option> }
+            </select>
+            <button class="btn btn-sm btn-primary" type="submit">Assign</button>
+        </form>
+    }
+}
+</td>
 </tr>
 }
 </tbody></table>

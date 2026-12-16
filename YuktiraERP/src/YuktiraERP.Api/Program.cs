@@ -38,7 +38,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.Configure<Microsoft.AspNetCore.Builder.RequestLocalizationOptions>(options =>
 {
-    var supported = new[] { "en", "hi", "ta", "te", "kn", "ml", "fr", "es" };
+    var supported = new[] { "en", "hi", "ta", "te", "kn", "ml", "fr", "es", "ar" };
     options.SetDefaultCulture("en")
         .AddSupportedCultures(supported)
         .AddSupportedUICultures(supported)
@@ -93,6 +93,10 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+var jwtSecret = builder.Configuration["Jwt:Secret"];
+if (string.IsNullOrWhiteSpace(jwtSecret))
+    throw new InvalidOperationException("Jwt:Secret is not configured. Set Jwt__Secret via environment variables, user secrets, or appsettings.Development.json.");
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultScheme = "WebAuth";
@@ -103,7 +107,7 @@ builder.Services.AddAuthentication(options =>
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("JWT Secret is not configured"))),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "YuktiraERP",
             ValidateAudience = true,
@@ -173,7 +177,7 @@ builder.Services.AddCors(options =>
         .AllowCredentials());
 });
 
-builder.WebHost.UseUrls("http://0.0.0.0:5000");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://0.0.0.0:5000");
 
 var app = builder.Build();
 
@@ -190,6 +194,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseMiddleware<YuktiraERP.Infrastructure.Observability.CorrelationIdMiddleware>();
+app.UseMiddleware<YuktiraERP.Infrastructure.Middleware.ApiVersioningMiddleware>();
 app.UseSerilogRequestLogging(o =>
 {
     o.EnrichDiagnosticContext = (diag, http) =>
@@ -200,10 +206,7 @@ app.UseSerilogRequestLogging(o =>
 });
 app.UseSecurityHeaders();
 app.UseHttpMetrics();
-app.UseMiddleware<ApiThrottlingMiddleware>(builder.Configuration.GetValue<int>("Throttling:MaxRequestsPerMinute", 100));
 app.UseRequestLocalization();
-app.UseMiddleware<TenantMiddleware>();
-app.UseMiddleware<AuditMiddleware>();
 app.UseCors("AllowWebApp");
 
 if (app.Environment.IsDevelopment())
@@ -213,6 +216,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+
+// Tenant resolution runs AFTER authentication so the tenant comes from the
+// validated JWT "TenantId" claim only, never from a client-controlled header
+// or URL segment. Fail closed: no tenant → no data.
+app.UseMiddleware<TenantMiddleware>();
+app.UseMiddleware<ApiThrottlingMiddleware>(builder.Configuration.GetValue<int>("Throttling:MaxRequestsPerMinute", 100));
+app.UseMiddleware<AuditMiddleware>();
 app.UseAuthorization();
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
@@ -235,6 +245,6 @@ foreach (var webModule in pluginWebModules)
 {
     webModule.ConfigureEndpoints(app);
 }
-app.MapGraphQL("/api/graphql");
+app.MapGraphQL("/api/graphql").RequireAuthorization();
 
 app.Run();

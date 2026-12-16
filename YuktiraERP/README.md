@@ -2,7 +2,7 @@
 
 Enterprise ERP Platform — Intelligence Driven (Sanskrit: युक्ति - "logic, strategy")
 
-**Version 2.3.0** | **October 2026**
+**Version 3.1.0** | **December 2026**
 
 ---
 
@@ -42,7 +42,7 @@ Then open **http://localhost:5001** and login with:
 │   └── plugins/                    Plugins: AdvancedQC, DairyExtension, ExtraReports, and YuktiraERP.Mes/ (MESA-11 Shop-Floor Execution)
 ├── database/
 │   ├── mes_schema_partitions.sql   PostgreSQL 18 yuktira_mes schema & daily partitioning setup
-│   ├── scripts/                    SQL migration scripts (001–051)
+│   ├── scripts/                    SQL migration scripts (001–053)
 │   └── backup/                     Disaster recovery runbook
 ├── scripts/                        Docker, deploy, build scripts
 ├── apache-config/                  Reverse proxy config
@@ -202,7 +202,7 @@ The Web UI is fully responsive (Bootstrap 5.3 + custom breakpoints) and can be u
 
 ### Access from a device
 1. Ensure the device is on the same network as the server.
-2. Open `http://<server-ip>:5001` (e.g. `http://10.69.149.221:5001`) — firewall rules for `yuktiraerp.api.exe` / `yuktiraerp.web.exe` already allow inbound access.
+2. Open `http://<server-ip>:5001` (ensure your server firewall allows inbound TCP traffic on port `5001` on your private network).
 3. Login normally with client `1000` and `superadmin` / `yuktira123`.
 
 ### Responsive behavior
@@ -729,7 +729,7 @@ See `docs/plugin-development.md` for full SDK reference, hook examples, and depl
 
 ## Performance Benchmarks
 
-*Measured on dev hardware (i7-12700H, 16GB RAM, SSD, PostgreSQL 16 local).*
+*Historical dev-hardware measurement (i7-12700H, 16GB RAM, SSD, PostgreSQL 16 local); not a PostgreSQL 18 performance claim.*
 
 | Operation | Avg Time | P99 Time | Notes |
 |-----------|----------|----------|-------|
@@ -1495,6 +1495,7 @@ See `database/backup/disaster_recovery.md` for detailed runbook.
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| 3.1.0 | December 2026 | Multi-tenant EF Core global query filters, authenticated/paged GraphQL, optimistic concurrency, OBYC/VKOA Account Determination, OX02/OBYA Org Structure & Intercompany Clearing, F150 AR Dunning, F110 Batch AP Payment Run, Landed Cost, OVA8 Credit-Hold Gate, Regional E-Invoicing (GST IRN / ZATCA / PEPPOL), unified `FI`/`QM` `_ModuleLayout`, ergonomic UI animations, streaming reverse proxy, and GHCR CI/CD workflows |
 | 2.3.0 | October 2026 | Autonomous self-healing + NL2SQL, real-time financial event stream with DuckDB/Parquet columnar analytics, event-driven MRP, dynamic dashboard + BPMN workflow designer + PWA offline sync, process-industry engine (vision gate, SPC Cp/Cpk, mass balance, ESG emissions), DataSeeder migration pipeline repair |
 | 2.2.0 | September 2026 | Security Import Engine (role matrix, T-Code registry, composite hierarchy), Dynamic Template Generator (EF Core metadata-driven), DataSync v2 API, Admin/RoleManager UI |
 | 2.1.0 | September 2026 | AI Vision Inspection (ZQM-V01/V02/V03), NL2SQL Query Engine, Module Master Data Sync (51 modules), centralized versioning |
